@@ -20,213 +20,271 @@
       to { transform: translateY(0); opacity: 1; }
     }
     .animate-slide-up { animation: slideUp 0.2s ease-out; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
   </style>
 </head>
-<body class="text-slate-800 safe-bottom">
+<body class="text-slate-800">
 
-  <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-30 bg-indigo-600 text-white shadow-md">
-    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h1 class="text-base font-bold truncate">🇯🇵 日本旅遊分帳</h1>
-          <span id="syncBadge" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>連線中
-          </span>
+  <!-- ==================== 進入前密碼鎖定畫面 ==================== -->
+  <div id="lockScreen" class="min-h-screen flex items-center justify-center p-5 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700">
+    <div id="lockCard" class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-5 animate-slide-up">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-3xl shadow-sm">
+          🔒
         </div>
-        <p id="rateSubtitle" class="text-[11px] text-indigo-100 mt-0.5">匯率 1 JPY ≈ 0.215 TWD</p>
+        <h1 class="text-lg font-extrabold text-slate-800">日本旅遊即時分帳</h1>
+        <p class="text-xs text-slate-500">請輸入專屬進入密鑰，驗證通過後即可查看並同步帳本內容。</p>
+        <div id="lockTargetRoomBadge" class="hidden inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">
+          <span>連結帳本：</span><span id="lockTargetRoomText"></span>
+        </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnRoomChip" class="text-xs font-semibold bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg border border-white/20 flex items-center gap-1">
-          <span>#</span><span id="roomCodeDisplay">JP-TRIP</span>
+
+      <form id="lockForm" class="space-y-4">
+        <div>
+          <label for="lockPassInput" class="block text-xs font-bold text-slate-600 mb-1.5">進入密鑰</label>
+          <div class="relative">
+            <input
+              id="lockPassInput"
+              type="password"
+              autocomplete="off"
+              autocapitalize="characters"
+              required
+              placeholder="請輸入專屬密鑰"
+              class="w-full border border-slate-200 rounded-xl pl-3.5 pr-11 py-3 text-sm font-bold tracking-wider uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              type="button"
+              id="btnToggleLockPass"
+              aria-label="顯示或隱藏密鑰"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1.5 text-base"
+            >
+              👁️
+            </button>
+          </div>
+          <p id="lockErrorMsg" class="hidden text-xs font-semibold text-rose-600 mt-1.5">❌ 密鑰錯誤，請再確認一次。</p>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+          <input id="lockRememberCheck" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
+          <span>記住這台裝置（下次開啟免重複輸入）</span>
+        </label>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] transition text-white font-bold text-sm shadow-md">
+          🔓 驗證並進入帳本
         </button>
-        <button id="btnOpenSettings" aria-label="設定" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 transition border border-white/20">
-          ⚙️
+      </form>
+
+      <p class="text-[11px] text-center text-slate-400">
+        旅伴若忘記密鑰，請向帳本建立者確認。
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== 主應用程式容器（解鎖後才顯示） ==================== -->
+  <div id="appShell" class="hidden safe-bottom">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-indigo-600 text-white shadow-md">
+      <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold truncate">🇯🇵 日本旅遊分帳</h1>
+            <span id="syncBadge" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>連線中
+            </span>
+          </div>
+          <p id="rateSubtitle" class="text-[11px] text-indigo-100 mt-0.5">匯率 1 JPY ≈ 0.215 TWD</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnRoomChip" class="text-xs font-semibold bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg border border-white/20 flex items-center gap-1">
+            <span>#</span><span id="roomCodeDisplay">KYUSHU2027</span>
+          </button>
+          <button id="btnOpenSettings" aria-label="設定" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 transition border border-white/20">
+            ⚙️
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-xl mx-auto px-4 pt-4">
+
+      <!-- ==================== 分頁 1：記帳分帳 ==================== -->
+      <section id="tab-expenses" class="space-y-4">
+        <!-- 總覽卡片 -->
+        <div class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white rounded-2xl p-4 shadow-md">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <p class="text-xs text-indigo-100">旅途總花費（換算日幣）</p>
+              <p id="summaryTotalJpy" class="text-2xl font-extrabold tracking-tight mt-0.5">¥0</p>
+              <p id="summaryTotalTwd" class="text-xs text-indigo-100 mt-0.5">約 NT$0</p>
+            </div>
+            <button id="btnQuickShare" class="text-xs bg-white/20 hover:bg-white/30 active:scale-95 transition px-3 py-1.5 rounded-xl font-medium border border-white/25">
+              🔗 分享給旅伴
+            </button>
+          </div>
+
+          <div class="mt-3 pt-3 border-t border-white/20 grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white/10 rounded-xl px-3 py-2">
+              <span class="text-indigo-100 block">💳 信用卡總計</span>
+              <span id="summaryCardJpy" class="font-bold text-sm">¥0</span>
+            </div>
+            <div class="bg-white/10 rounded-xl px-3 py-2">
+              <span class="text-indigo-100 block">💴 現金總計</span>
+              <span id="summaryCashJpy" class="font-bold text-sm">¥0</span>
+            </div>
+          </div>
+
+          <div id="quickSettlementBar" class="mt-2.5 bg-black/15 rounded-xl px-3 py-2 text-xs text-indigo-50 flex items-center justify-between">
+            <span>目前尚未有帳款結算</span>
+          </div>
+        </div>
+
+        <!-- 篩選與搜尋 -->
+        <div class="space-y-2">
+          <div class="flex gap-2">
+            <input id="expenseSearch" type="text" placeholder="搜尋品項、備註或卡片名稱..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="btnAddExpense" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white font-semibold text-sm px-4 py-2 rounded-xl shadow-sm">
+              ＋ 記一筆
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="expenseFilterBar">
+            <button data-filter="all" class="filter-chip px-3 py-1 rounded-full text-xs font-medium bg-indigo-600 text-white shrink-0">全部</button>
+            <button data-filter="card" class="filter-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💳 信用卡</button>
+            <button data-filter="cash" class="filter-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💴 現金</button>
+          </div>
+        </div>
+
+        <!-- 記帳清單 -->
+        <div id="expenseList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== 分頁 2：結算統計 ==================== -->
+      <section id="tab-stats" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-slate-800 flex items-center gap-1.5">🤝 結算建議（誰該給誰）</h2>
+            <button id="btnCopyLineSummary" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1.5 rounded-lg active:scale-95 transition">
+              📋 複製 LINE 明細
+            </button>
+          </div>
+          <div id="settlementList" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <h2 class="font-bold text-slate-800 mb-3">👤 每人實際消費 vs 墊付</h2>
+          <div id="memberStatsList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <h2 class="font-bold text-slate-800 mb-3">💳 付款方式 & 各信用卡累計</h2>
+          <div id="paymentRatioBox" class="mb-4"></div>
+          <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">各張信用卡刷卡累計（掌握回饋上限）</h3>
+          <div id="perCardStatsList" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <h2 class="font-bold text-slate-800 mb-3">📊 消費分類統計</h2>
+          <div id="categoryStatsList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 分頁 3：日本 & 九州刷卡攻略 ==================== -->
+      <section id="tab-cards" class="hidden space-y-4">
+        <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 shadow-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base">💳 日本 & 九州刷卡攻略</h2>
+              <p class="text-xs text-emerald-100 mt-1">含 JR 九州、博多/熊本百貨、福岡機場免稅店與藥妝刷卡建議，修改即時同步！</p>
+            </div>
+            <button id="btnAddGuide" class="shrink-0 bg-white text-emerald-700 font-bold text-xs px-3 py-2 rounded-xl shadow-sm active:scale-95 transition">
+              ＋ 新增攻略
+            </button>
+          </div>
+          <div class="mt-2.5 bg-black/15 rounded-xl px-3 py-2 text-[11px] text-emerald-50">
+            💡 結帳刷卡機詢問幣別時一律選 <b>「日幣 JPY」</b>！點任一卡片可編輯成自己手上的信用卡。
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <input id="guideSearch" type="text" placeholder="搜尋景點、交通或店家（例：JR九州、福岡機場、AMU、勝烈亭）..." class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div id="guideCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button data-gcat="all" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-emerald-600 text-white shrink-0">全部</button>
+            <button data-gcat="九州交通景點" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🗻 九州交通/景點</button>
+            <button data-gcat="九州百貨機場" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">✈️ 九州百貨/機場</button>
+            <button data-gcat="藥妝購物" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💊 藥妝/電器</button>
+            <button data-gcat="超商餐飲" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🍜 超商/餐廳</button>
+            <button data-gcat="交通儲值" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🚆 Suica/IC卡</button>
+            <button data-gcat="一般消費" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💳 一般/PayPay</button>
+          </div>
+        </div>
+
+        <div id="guideList" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== 分頁 4：日本常用優惠券 ==================== -->
+      <section id="tab-coupons" class="hidden space-y-4">
+        <div class="bg-gradient-to-r from-rose-500 to-orange-500 text-white rounded-2xl p-4 shadow-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base">🎟️ 日本購物優惠券懶人包</h2>
+              <p class="text-xs text-rose-100 mt-1">整理唐吉訶德、九州熱門藥妝與家電免稅折扣，結帳前手機出示畫面＋護照即可折抵！</p>
+            </div>
+            <button id="btnAddCoupon" class="shrink-0 bg-white text-rose-600 font-bold text-xs px-3 py-2 rounded-xl shadow-sm active:scale-95 transition">
+              ＋ 新增券
+            </button>
+          </div>
+          <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 bg-black/15 rounded-xl px-3 py-2 text-[11px] text-rose-50">
+            <span>📌 滿 ¥5,000（未稅）享免稅 8~10% 再疊加優惠券</span>
+            <a href="https://rabbitfunaround.com/blog/post/japan-coupon" target="_blank" rel="noopener noreferrer" class="underline font-bold text-white shrink-0">
+              開啟原優惠券總頁 ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <input id="couponSearch" type="text" placeholder="搜尋店家（例：唐吉訶德、大賀、COSMOS、松本清、BicCamera）..." class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <div id="couponCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button data-ccat="all" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-rose-500 text-white shrink-0">全部 (15)</button>
+            <button data-ccat="kyushu" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🗻 九州必備</button>
+            <button data-ccat="藥妝日用品" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💊 藥妝/唐吉訶德</button>
+            <button data-ccat="3C家電綜合" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">📺 3C家電/綜合</button>
+          </div>
+        </div>
+
+        <div id="couponList" class="space-y-3"></div>
+      </section>
+
+    </main>
+
+    <!-- 底部導覽列（4 分頁） -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg">
+      <div class="max-w-xl mx-auto grid grid-cols-4 text-center">
+        <button data-tab="expenses" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-indigo-600 font-bold">
+          <span class="text-lg leading-none">🧾</span>
+          <span class="text-[11px]">記帳分帳</span>
+        </button>
+        <button data-tab="stats" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
+          <span class="text-lg leading-none">📊</span>
+          <span class="text-[11px]">結算統計</span>
+        </button>
+        <button data-tab="cards" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
+          <span class="text-lg leading-none">💳</span>
+          <span class="text-[11px]">刷卡攻略</span>
+        </button>
+        <button data-tab="coupons" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
+          <span class="text-lg leading-none">🎟️</span>
+          <span class="text-[11px]">優惠券</span>
         </button>
       </div>
-    </div>
-  </header>
+    </nav>
 
-  <!-- 主內容區 -->
-  <main class="max-w-xl mx-auto px-4 pt-4">
-
-    <!-- ==================== 分頁 1：記帳分帳 ==================== -->
-    <section id="tab-expenses" class="space-y-4">
-      <!-- 總覽卡片 -->
-      <div class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white rounded-2xl p-4 shadow-md">
-        <div class="flex justify-between items-start gap-2">
-          <div>
-            <p class="text-xs text-indigo-100">旅途總花費（換算日幣）</p>
-            <p id="summaryTotalJpy" class="text-2xl font-extrabold tracking-tight mt-0.5">¥0</p>
-            <p id="summaryTotalTwd" class="text-xs text-indigo-100 mt-0.5">約 NT$0</p>
-          </div>
-          <button id="btnQuickShare" class="text-xs bg-white/20 hover:bg-white/30 active:scale-95 transition px-3 py-1.5 rounded-xl font-medium border border-white/25">
-            🔗 分享給旅伴
-          </button>
-        </div>
-
-        <div class="mt-3 pt-3 border-t border-white/20 grid grid-cols-2 gap-2 text-xs">
-          <div class="bg-white/10 rounded-xl px-3 py-2">
-            <span class="text-indigo-100 block">💳 信用卡總計</span>
-            <span id="summaryCardJpy" class="font-bold text-sm">¥0</span>
-          </div>
-          <div class="bg-white/10 rounded-xl px-3 py-2">
-            <span class="text-indigo-100 block">💴 現金總計</span>
-            <span id="summaryCashJpy" class="font-bold text-sm">¥0</span>
-          </div>
-        </div>
-
-        <div id="quickSettlementBar" class="mt-2.5 bg-black/15 rounded-xl px-3 py-2 text-xs text-indigo-50 flex items-center justify-between">
-          <span>目前尚未有帳款結算</span>
-        </div>
-      </div>
-
-      <!-- 篩選與搜尋 -->
-      <div class="space-y-2">
-        <div class="flex gap-2">
-          <input id="expenseSearch" type="text" placeholder="搜尋品項、備註或卡片名稱..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <button id="btnAddExpense" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white font-semibold text-sm px-4 py-2 rounded-xl shadow-sm">
-            ＋ 記一筆
-          </button>
-        </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="expenseFilterBar">
-          <button data-filter="all" class="filter-chip px-3 py-1 rounded-full text-xs font-medium bg-indigo-600 text-white shrink-0">全部</button>
-          <button data-filter="card" class="filter-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💳 信用卡</button>
-          <button data-filter="cash" class="filter-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💴 現金</button>
-        </div>
-      </div>
-
-      <!-- 記帳清單 -->
-      <div id="expenseList" class="space-y-2.5"></div>
-    </section>
-
-    <!-- ==================== 分頁 2：結算統計 ==================== -->
-    <section id="tab-stats" class="hidden space-y-4">
-      <!-- 結算建議 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="font-bold text-slate-800 flex items-center gap-1.5">🤝 結算建議（誰該給誰）</h2>
-          <button id="btnCopyLineSummary" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1.5 rounded-lg active:scale-95 transition">
-            📋 複製 LINE 明細
-          </button>
-        </div>
-        <div id="settlementList" class="space-y-2"></div>
-      </div>
-
-      <!-- 每人花費與墊付明細 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-        <h2 class="font-bold text-slate-800 mb-3">👤 每人實際消費 vs 墊付</h2>
-        <div id="memberStatsList" class="space-y-2.5"></div>
-      </div>
-
-      <!-- 信用卡 vs 現金統計 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-        <h2 class="font-bold text-slate-800 mb-3">💳 付款方式 & 各信用卡累計</h2>
-        <div id="paymentRatioBox" class="mb-4"></div>
-        <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">各張信用卡刷卡累計（掌握回饋上限）</h3>
-        <div id="perCardStatsList" class="space-y-2"></div>
-      </div>
-
-      <!-- 消費分類統計 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-        <h2 class="font-bold text-slate-800 mb-3">📊 消費分類統計</h2>
-        <div id="categoryStatsList" class="space-y-2.5"></div>
-      </div>
-    </section>
-
-    <!-- ==================== 分頁 3：日本 & 九州刷卡攻略 ==================== -->
-    <section id="tab-cards" class="hidden space-y-4">
-      <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 shadow-sm">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <h2 class="font-bold text-base">💳 日本 & 九州刷卡攻略</h2>
-            <p class="text-xs text-emerald-100 mt-1">含 JR 九州、博多/熊本百貨、福岡機場免稅店與藥妝刷卡建議，修改即時同步！</p>
-          </div>
-          <button id="btnAddGuide" class="shrink-0 bg-white text-emerald-700 font-bold text-xs px-3 py-2 rounded-xl shadow-sm active:scale-95 transition">
-            ＋ 新增攻略
-          </button>
-        </div>
-        <div class="mt-2.5 bg-black/15 rounded-xl px-3 py-2 text-[11px] text-emerald-50">
-          💡 結帳刷卡機詢問幣別時一律選 <b>「日幣 JPY」</b>！點任一卡片可編輯成自己手上的信用卡。
-        </div>
-      </div>
-
-      <!-- 搜尋與場景分類 -->
-      <div class="space-y-2">
-        <input id="guideSearch" type="text" placeholder="搜尋景點、交通或店家（例：JR九州、福岡機場、AMU、勝烈亭）..." class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <div id="guideCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          <button data-gcat="all" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-emerald-600 text-white shrink-0">全部</button>
-          <button data-gcat="九州交通景點" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🗻 九州交通/景點</button>
-          <button data-gcat="九州百貨機場" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">✈️ 九州百貨/機場</button>
-          <button data-gcat="藥妝購物" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💊 藥妝/電器</button>
-          <button data-gcat="超商餐飲" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🍜 超商/餐廳</button>
-          <button data-gcat="交通儲值" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🚆 Suica/IC卡</button>
-          <button data-gcat="一般消費" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💳 一般/PayPay</button>
-        </div>
-      </div>
-
-      <!-- 攻略卡片列表 -->
-      <div id="guideList" class="space-y-3"></div>
-    </section>
-
-    <!-- ==================== 分頁 4：日本常用優惠券（新增頁面） ==================== -->
-    <section id="tab-coupons" class="hidden space-y-4">
-      <div class="bg-gradient-to-r from-rose-500 to-orange-500 text-white rounded-2xl p-4 shadow-sm">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <h2 class="font-bold text-base">🎟️ 日本購物優惠券懶人包</h2>
-            <p class="text-xs text-rose-100 mt-1">整理唐吉訶德、九州熱門藥妝與家電免稅折扣，結帳前手機出示畫面＋護照即可折抵！</p>
-          </div>
-          <button id="btnAddCoupon" class="shrink-0 bg-white text-rose-600 font-bold text-xs px-3 py-2 rounded-xl shadow-sm active:scale-95 transition">
-            ＋ 新增券
-          </button>
-        </div>
-        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 bg-black/15 rounded-xl px-3 py-2 text-[11px] text-rose-50">
-          <span>📌 滿 ¥5,000（未稅）享免稅 8~10% 再疊加優惠券</span>
-          <a href="https://rabbitfunaround.com/blog/post/japan-coupon" target="_blank" rel="noopener noreferrer" class="underline font-bold text-white shrink-0">
-            開啟原優惠券總頁 ↗
-          </a>
-        </div>
-      </div>
-
-      <!-- 搜尋與分類 -->
-      <div class="space-y-2">
-        <input id="couponSearch" type="text" placeholder="搜尋店家（例：唐吉訶德、大賀、COSMOS、松本清、BicCamera）..." class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
-        <div id="couponCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          <button data-ccat="all" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-rose-500 text-white shrink-0">全部 (15)</button>
-          <button data-ccat="kyushu" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🗻 九州必備</button>
-          <button data-ccat="藥妝日用品" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💊 藥妝/唐吉訶德</button>
-          <button data-ccat="3C家電綜合" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">📺 3C家電/綜合</button>
-        </div>
-      </div>
-
-      <!-- 優惠券清單 -->
-      <div id="couponList" class="space-y-3"></div>
-    </section>
-
-  </main>
-
-  <!-- 底部導覽列（4 分頁） -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg">
-    <div class="max-w-xl mx-auto grid grid-cols-4 text-center">
-      <button data-tab="expenses" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-indigo-600 font-bold">
-        <span class="text-lg leading-none">🧾</span>
-        <span class="text-[11px]">記帳分帳</span>
-      </button>
-      <button data-tab="stats" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
-        <span class="text-lg leading-none">📊</span>
-        <span class="text-[11px]">結算統計</span>
-      </button>
-      <button data-tab="cards" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
-        <span class="text-lg leading-none">💳</span>
-        <span class="text-[11px]">刷卡攻略</span>
-      </button>
-      <button data-tab="coupons" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
-        <span class="text-lg leading-none">🎟️</span>
-        <span class="text-[11px]">優惠券</span>
-      </button>
-    </div>
-  </nav>
+  </div>
 
   <!-- ==================== Modal 1：新增 / 編輯記帳 ==================== -->
   <div id="expenseModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -502,12 +560,17 @@
           </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2 items-center justify-between">
-          <button id="btnReseedDefaults" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-xl">
-            🔄 補匯入九州攻略與優惠券
-          </button>
-          <button id="btnExportCsv" class="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl">
-            📥 匯出 CSV 報表
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <div class="flex flex-wrap gap-2 items-center justify-between">
+            <button id="btnReseedDefaults" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-xl">
+              🔄 補匯入九州攻略與優惠券
+            </button>
+            <button id="btnExportCsv" class="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl">
+              📥 匯出 CSV 報表
+            </button>
+          </div>
+          <button id="btnLockNow" class="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+            🔒 立即鎖定網頁（返回密鑰輸入畫面）
           </button>
         </div>
       </div>
@@ -532,6 +595,10 @@
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+    // ========= 0. 進入密碼與預設帳本設定（請在這裡修改你們自己的密鑰） =========
+    const ENTRY_PASSCODE = "kaiii0222";   // 進入網頁時必須輸入的密鑰（不分英文大小寫）
+    const DEFAULT_ROOM_CODE = "KYUSHU2027"; // 解鎖後預設開啟的帳本代碼（僅限大寫英文、數字、_、-）
+
     // ========= 1. 您的 Firebase 設定 =========
     const firebaseConfig = {
       apiKey: "AIzaSyDW08JwDGjWas1CWwKDQWZbAjDSEZ3FUvc",
@@ -547,6 +614,7 @@
     const db = getFirestore(app);
 
     const COUPON_SOURCE_BASE = "https://rabbitfunaround.com/blog/post/japan-coupon";
+    const UNLOCK_STORAGE_KEY = "jp_split_unlocked_pass_v1";
 
     // ========= 2. 預設九州 & 日本刷卡攻略 =========
     const DEFAULT_GUIDES = [
@@ -660,7 +728,7 @@
       }
     ];
 
-    // ========= 3. 預設常用日本優惠券（整理自 rabbitfunaround.com 2027 日本優惠券懶人包） =========
+    // ========= 3. 預設常用日本優惠券 =========
     const DEFAULT_COUPONS = [
       {
         defaultId: "def_cp_donki",
@@ -840,6 +908,7 @@
 
     // ========= 4. 應用程式狀態 =========
     const state = {
+      unlocked: false,
       roomId: getInitialRoomId(),
       rate: 0.215,
       members: ["我", "旅伴"],
@@ -873,11 +942,11 @@
         localStorage.setItem("jp_split_last_room", clean);
         return clean;
       }
-      return localStorage.getItem("jp_split_last_room") || "JP-TRIP";
+      return localStorage.getItem("jp_split_last_room") || sanitizeRoomId(DEFAULT_ROOM_CODE);
     }
 
     function sanitizeRoomId(raw) {
-      return raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 24) || "JP-TRIP";
+      return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 24) || "KYUSHU2027";
     }
 
     function escapeHtml(str) {
@@ -936,7 +1005,93 @@
       }
     }
 
-    // ========= 5. 寫入預設攻略與優惠券（使用固定 ID 避免重複） =========
+    // ========= 5. 密碼鎖定與解鎖控制 =========
+    function normalizePasscode(raw) {
+      return String(raw || "").trim().toUpperCase();
+    }
+
+    function checkSavedUnlock() {
+      try {
+        const saved = localStorage.getItem(UNLOCK_STORAGE_KEY);
+        return saved === normalizePasscode(ENTRY_PASSCODE);
+      } catch {
+        return false;
+      }
+    }
+
+    function unlockApp(remember = false) {
+      state.unlocked = true;
+      if (remember) {
+        try {
+          localStorage.setItem(UNLOCK_STORAGE_KEY, normalizePasscode(ENTRY_PASSCODE));
+        } catch {}
+      }
+      document.getElementById("lockScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      connectRoom(state.roomId);
+    }
+
+    function lockApp() {
+      state.unlocked = false;
+      state.unsubs.forEach(fn => { try { fn(); } catch {} });
+      state.unsubs = [];
+      try { localStorage.removeItem(UNLOCK_STORAGE_KEY); } catch {}
+
+      ["expenseModal", "guideModal", "couponModal", "settingsModal"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("lockScreen").classList.remove("hidden");
+      document.getElementById("lockPassInput").value = "";
+      document.getElementById("lockErrorMsg").classList.add("hidden");
+      document.getElementById("lockPassInput").focus();
+      showToast("🔒 已鎖定網頁");
+    }
+
+    // 顯示連結中的帳本代碼提示（若有帶 ?room= 參數）
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("room")) {
+      document.getElementById("lockTargetRoomText").textContent = "#" + sanitizeRoomId(urlParams.get("room"));
+      document.getElementById("lockTargetRoomBadge").classList.remove("hidden");
+    }
+
+    document.getElementById("btnToggleLockPass").addEventListener("click", () => {
+      const inp = document.getElementById("lockPassInput");
+      const btn = document.getElementById("btnToggleLockPass");
+      const isHidden = inp.type === "password";
+      inp.type = isHidden ? "text" : "password";
+      btn.textContent = isHidden ? "🙈" : "👁️";
+    });
+
+    document.getElementById("lockForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inputEl = document.getElementById("lockPassInput");
+      const errEl = document.getElementById("lockErrorMsg");
+      const cardEl = document.getElementById("lockCard");
+      const entered = normalizePasscode(inputEl.value);
+      const expected = normalizePasscode(ENTRY_PASSCODE);
+
+      if (entered === expected) {
+        errEl.classList.add("hidden");
+        const remember = document.getElementById("lockRememberCheck").checked;
+        unlockApp(remember);
+        showToast("🔓 驗證成功，歡迎回來！");
+      } else {
+        errEl.classList.remove("hidden");
+        cardEl.classList.remove("animate-shake");
+        void cardEl.offsetWidth; // 重新觸發震動動畫
+        cardEl.classList.add("animate-shake");
+        inputEl.select();
+      }
+    });
+
+    document.getElementById("lockPassInput").addEventListener("input", () => {
+      document.getElementById("lockErrorMsg").classList.add("hidden");
+    });
+
+    document.getElementById("btnLockNow").addEventListener("click", lockApp);
+
+    // ========= 6. 寫入預設攻略與優惠券 =========
     async function seedDefaults(roomId, { seedGuides = false, seedCoupons = false } = {}) {
       const roomRef = doc(db, "trips", roomId);
       const tasks = [];
@@ -967,8 +1122,9 @@
       }
     }
 
-    // ========= 6. Firestore 即時同步連線 =========
+    // ========= 7. Firestore 即時同步連線 =========
     function connectRoom(roomId) {
+      if (!state.unlocked) return;
       state.unsubs.forEach(fn => { try { fn(); } catch {} });
       state.unsubs = [];
 
@@ -1015,7 +1171,6 @@
         if (Array.isArray(data.members) && data.members.length >= 2) state.members = data.members;
         if (Array.isArray(data.cards)) state.cards = data.cards;
 
-        // 舊帳本自動補匯入九州刷卡攻略與優惠券（不影響原本記帳）
         if (!data.seededKyushuGuides || !data.seededCoupons) {
           try {
             await seedDefaults(state.roomId, {
@@ -1107,7 +1262,7 @@
       } catch {}
     }
 
-    // ========= 7. 計算邏輯（結算、統計） =========
+    // ========= 8. 計算邏輯（結算、統計） =========
     function computeAnalytics() {
       let totalJpy = 0;
       let cardJpy = 0;
@@ -1186,7 +1341,7 @@
       return { totalJpy, cardJpy, cashJpy, memberStats, perCardJpy, perCategoryJpy, transfers };
     }
 
-    // ========= 8. 畫面渲染 =========
+    // ========= 9. 畫面渲染 =========
     function renderAll() {
       document.getElementById("rateSubtitle").textContent = `匯率 1 JPY ≈ ${state.rate} TWD｜成員：${state.members.join("、")}`;
       renderExpensesAndSummary();
@@ -1461,7 +1616,6 @@
         return true;
       });
 
-      // 更新「全部」按鈕數字
       const allChip = document.querySelector('#couponCategoryBar [data-ccat="all"]');
       if (allChip) allChip.textContent = `全部 (${state.coupons.length})`;
 
@@ -1519,7 +1673,7 @@
       });
     }
 
-    // ========= 9. 分頁切換 =========
+    // ========= 10. 分頁切換 =========
     function switchTab(tabName) {
       state.activeTab = tabName;
       ["expenses", "stats", "cards", "coupons"].forEach(t => {
@@ -1540,7 +1694,7 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    // ========= 10. 記帳 Modal 互動邏輯 =========
+    // ========= 11. 記帳 Modal 互動邏輯 =========
     function openExpenseModal(existing = null) {
       const modal = document.getElementById("expenseModal");
       const today = new Date().toISOString().slice(0, 10);
@@ -1876,7 +2030,7 @@
       }
     });
 
-    // ========= 11. 刷卡攻略 Modal =========
+    // ========= 12. 刷卡攻略 Modal =========
     function openGuideModal(existing = null) {
       document.getElementById("guideModalTitle").textContent = existing ? "編輯刷卡攻略" : "新增刷卡攻略";
       document.getElementById("guideId").value = existing ? existing.id : "";
@@ -1936,7 +2090,7 @@
       }
     });
 
-    // ========= 12. 優惠券 Modal =========
+    // ========= 13. 優惠券 Modal =========
     function openCouponModal(existing = null) {
       document.getElementById("couponModalTitle").textContent = existing ? "編輯優惠券" : "新增優惠券";
       document.getElementById("couponId").value = existing ? existing.id : "";
@@ -2000,7 +2154,7 @@
       }
     });
 
-    // ========= 13. 設定 Modal =========
+    // ========= 14. 設定 Modal =========
     function openSettingsModal() {
       document.getElementById("inputRoomCode").value = state.roomId;
       document.getElementById("inputRate").value = state.rate;
@@ -2052,7 +2206,6 @@
     document.getElementById("btnRoomChip").addEventListener("click", openSettingsModal);
     document.getElementById("btnCloseSettingsModal").addEventListener("click", closeSettingsModal);
 
-    // 點擊黑色遮罩關閉 Modal
     ["expenseModal", "guideModal", "couponModal", "settingsModal"].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener("click", (e) => {
@@ -2073,7 +2226,7 @@
       url.searchParams.set("room", state.roomId);
       try {
         await navigator.clipboard.writeText(url.toString());
-        showToast("🔗 已複製同步連結！直接貼到 LINE 給旅伴");
+        showToast("🔗 已複製同步連結！傳給旅伴並告知進入密鑰");
       } catch {
         prompt("請複製以下連結傳給旅伴：", url.toString());
       }
@@ -2133,7 +2286,7 @@
       }
     });
 
-    // ========= 14. 搜尋、篩選、複製 LINE 明細、匯出 CSV =========
+    // ========= 15. 搜尋、篩選、複製 LINE 明細、匯出 CSV =========
     document.getElementById("expenseSearch").addEventListener("input", (e) => {
       state.expenseSearch = e.target.value;
       renderExpensesAndSummary();
@@ -2246,8 +2399,12 @@
       showToast("📥 已匯出 CSV 報表");
     });
 
-    // ========= 15. 啟動 =========
-    connectRoom(state.roomId);
+    // ========= 16. 啟動檢查（確認是否已在此裝置解鎖） =========
+    if (checkSavedUnlock()) {
+      unlockApp(false);
+    } else {
+      document.getElementById("lockPassInput").focus();
+    }
   </script>
 </body>
 </html>

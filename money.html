@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>日本九州旅遊分帳 · 刷卡攻略 · 優惠券</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: #f8fafc;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 5.2rem); }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); }
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.2s ease-out; }
+  </style>
+</head>
+<body class="text-slate-800 safe-bottom">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-indigo-600 text-white shadow-md">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-bold truncate">🇯🇵 日本旅遊分帳</h1>
+          <span id="syncBadge" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>連線中
+          </span>
+        </div>
+        <p id="rateSubtitle" class="text-[11px] text-indigo-100 mt-0.5">匯率 1 JPY ≈ 0.215 TWD</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnRoomChip" class="text-xs font-semibold bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-lg border border-white/20 flex items-center gap-1">
+          <span>#</span><span id="roomCodeDisplay">JP-TRIP</span>
+        </button>
+        <button id="btnOpenSettings" aria-label="設定" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 transition border border-white/20">
+          ⚙️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="max-w-xl mx-auto px-4 pt-4">
+
+    <!-- ==================== 分頁 1：記帳分帳 ==================== -->
+    <section id="tab-expenses" class="space-y-4">
+      <!-- 總覽卡片 -->
+      <div class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white rounded-2xl p-4 shadow-md">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <p class="text-xs text-indigo-100">旅途總花費（換算日幣）</p>
+            <p id="summaryTotalJpy" class="text-2xl font-extrabold tracking-tight mt-0.5">¥0</p>
+            <p id="summaryTotalTwd" class="text-xs text-indigo-100 mt-0.5">約 NT$0</p>
+          </div>
+          <button id="btnQuickShare" class="text-xs bg-white/20 hover:bg-white/30 active:scale-95 transition px-3 py-1.5 rounded-xl font-medium border border-white/25">
+            🔗 分享給旅伴
+          </button>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-white/20 grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-white/10 rounded-xl px-3 py-2">
+            <span class="text-indigo-100 block">💳 信用卡總計</span>
+            <span id="summaryCardJpy" class="font-bold text-sm">¥0</span>
+          </div>
+          <div class="bg-white/10 rounded-xl px-3 py-2">
+            <span class="text-indigo-100 block">💴 現金總計</span>
+            <span id="summaryCashJpy" class="font-bold text-sm">¥0</span>
+          </div>
+        </div>
+
+        <div id="quickSettlementBar" class="mt-2.5 bg-black/15 rounded-xl px-3 py-2 text-xs text-indigo-50 flex items-center justify-between">
+          <span>目前尚未有帳款結算</span>
+        </div>
+      </div>
+
+      <!-- 篩選與搜尋 -->
+      <div class="space-y-2">
+        <div class="flex gap-2">
+          <input id="expenseSearch" type="text" placeholder="搜尋品項、備註或卡片名稱..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="btnAddExpense" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white font-semibold text-sm px-4 py-2 rounded-xl shadow-sm">
+            ＋ 記一筆
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="expenseFilterBar">
+          <button data-filter="all" class="filter-chip px-3 py-1 rounded-full text-xs font-medium bg-indigo-600 text-white shrink-0">全部</button>
+          <button data-filter="card" class="filter-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💳 信用卡</button>
+          <button data-filter="cash" class="filter-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💴 現金</button>
+        </div>
+      </div>
+
+      <!-- 記帳清單 -->
+      <div id="expenseList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== 分頁 2：結算統計 ==================== -->
+    <section id="tab-stats" class="hidden space-y-4">
+      <!-- 結算建議 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-slate-800 flex items-center gap-1.5">🤝 結算建議（誰該給誰）</h2>
+          <button id="btnCopyLineSummary" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1.5 rounded-lg active:scale-95 transition">
+            📋 複製 LINE 明細
+          </button>
+        </div>
+        <div id="settlementList" class="space-y-2"></div>
+      </div>
+
+      <!-- 每人花費與墊付明細 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <h2 class="font-bold text-slate-800 mb-3">👤 每人實際消費 vs 墊付</h2>
+        <div id="memberStatsList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 信用卡 vs 現金統計 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <h2 class="font-bold text-slate-800 mb-3">💳 付款方式 & 各信用卡累計</h2>
+        <div id="paymentRatioBox" class="mb-4"></div>
+        <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">各張信用卡刷卡累計（掌握回饋上限）</h3>
+        <div id="perCardStatsList" class="space-y-2"></div>
+      </div>
+
+      <!-- 消費分類統計 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <h2 class="font-bold text-slate-800 mb-3">📊 消費分類統計</h2>
+        <div id="categoryStatsList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：日本 & 九州刷卡攻略 ==================== -->
+    <section id="tab-cards" class="hidden space-y-4">
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 shadow-sm">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base">💳 日本 & 九州刷卡攻略</h2>
+            <p class="text-xs text-emerald-100 mt-1">含 JR 九州、博多/熊本百貨、福岡機場免稅店與藥妝刷卡建議，修改即時同步！</p>
+          </div>
+          <button id="btnAddGuide" class="shrink-0 bg-white text-emerald-700 font-bold text-xs px-3 py-2 rounded-xl shadow-sm active:scale-95 transition">
+            ＋ 新增攻略
+          </button>
+        </div>
+        <div class="mt-2.5 bg-black/15 rounded-xl px-3 py-2 text-[11px] text-emerald-50">
+          💡 結帳刷卡機詢問幣別時一律選 <b>「日幣 JPY」</b>！點任一卡片可編輯成自己手上的信用卡。
+        </div>
+      </div>
+
+      <!-- 搜尋與場景分類 -->
+      <div class="space-y-2">
+        <input id="guideSearch" type="text" placeholder="搜尋景點、交通或店家（例：JR九州、福岡機場、AMU、勝烈亭）..." class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <div id="guideCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button data-gcat="all" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-emerald-600 text-white shrink-0">全部</button>
+          <button data-gcat="九州交通景點" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🗻 九州交通/景點</button>
+          <button data-gcat="九州百貨機場" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">✈️ 九州百貨/機場</button>
+          <button data-gcat="藥妝購物" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💊 藥妝/電器</button>
+          <button data-gcat="超商餐飲" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🍜 超商/餐廳</button>
+          <button data-gcat="交通儲值" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🚆 Suica/IC卡</button>
+          <button data-gcat="一般消費" class="gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💳 一般/PayPay</button>
+        </div>
+      </div>
+
+      <!-- 攻略卡片列表 -->
+      <div id="guideList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 分頁 4：日本常用優惠券（新增頁面） ==================== -->
+    <section id="tab-coupons" class="hidden space-y-4">
+      <div class="bg-gradient-to-r from-rose-500 to-orange-500 text-white rounded-2xl p-4 shadow-sm">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base">🎟️ 日本購物優惠券懶人包</h2>
+            <p class="text-xs text-rose-100 mt-1">整理唐吉訶德、九州熱門藥妝與家電免稅折扣，結帳前手機出示畫面＋護照即可折抵！</p>
+          </div>
+          <button id="btnAddCoupon" class="shrink-0 bg-white text-rose-600 font-bold text-xs px-3 py-2 rounded-xl shadow-sm active:scale-95 transition">
+            ＋ 新增券
+          </button>
+        </div>
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 bg-black/15 rounded-xl px-3 py-2 text-[11px] text-rose-50">
+          <span>📌 滿 ¥5,000（未稅）享免稅 8~10% 再疊加優惠券</span>
+          <a href="https://rabbitfunaround.com/blog/post/japan-coupon" target="_blank" rel="noopener noreferrer" class="underline font-bold text-white shrink-0">
+            開啟原優惠券總頁 ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- 搜尋與分類 -->
+      <div class="space-y-2">
+        <input id="couponSearch" type="text" placeholder="搜尋店家（例：唐吉訶德、大賀、COSMOS、松本清、BicCamera）..." class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        <div id="couponCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button data-ccat="all" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-rose-500 text-white shrink-0">全部 (15)</button>
+          <button data-ccat="kyushu" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">🗻 九州必備</button>
+          <button data-ccat="藥妝日用品" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">💊 藥妝/唐吉訶德</button>
+          <button data-ccat="3C家電綜合" class="ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0">📺 3C家電/綜合</button>
+        </div>
+      </div>
+
+      <!-- 優惠券清單 -->
+      <div id="couponList" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- 底部導覽列（4 分頁） -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg">
+    <div class="max-w-xl mx-auto grid grid-cols-4 text-center">
+      <button data-tab="expenses" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-indigo-600 font-bold">
+        <span class="text-lg leading-none">🧾</span>
+        <span class="text-[11px]">記帳分帳</span>
+      </button>
+      <button data-tab="stats" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-lg leading-none">📊</span>
+        <span class="text-[11px]">結算統計</span>
+      </button>
+      <button data-tab="cards" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-lg leading-none">💳</span>
+        <span class="text-[11px]">刷卡攻略</span>
+      </button>
+      <button data-tab="coupons" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-lg leading-none">🎟️</span>
+        <span class="text-[11px]">優惠券</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== Modal 1：新增 / 編輯記帳 ==================== -->
+  <div id="expenseModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto animate-slide-up">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-3.5 flex items-center justify-between z-10">
+        <h3 id="expenseModalTitle" class="font-bold text-base text-slate-800">新增一筆花費</h3>
+        <button id="btnCloseExpenseModal" class="text-slate-400 hover:text-slate-600 text-xl px-1">✕</button>
+      </div>
+
+      <form id="expenseForm" class="p-5 space-y-4">
+        <input type="hidden" id="expId" />
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">消費項目 *</label>
+            <input id="expTitle" type="text" required placeholder="例：一蘭拉麵、唐吉訶德" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">日期</label>
+            <input id="expDate" type="date" required class="w-full border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">消費分類</label>
+          <div class="grid grid-cols-3 gap-1.5" id="expCategoryGroup">
+            <button type="button" data-cat="餐飲" class="cat-btn py-1.5 text-xs rounded-xl border border-indigo-500 bg-indigo-50 text-indigo-700 font-semibold">🍜 餐飲</button>
+            <button type="button" data-cat="購物" class="cat-btn py-1.5 text-xs rounded-xl border border-slate-200 text-slate-600">🛍️ 購物</button>
+            <button type="button" data-cat="交通" class="cat-btn py-1.5 text-xs rounded-xl border border-slate-200 text-slate-600">🚆 交通</button>
+            <button type="button" data-cat="住宿" class="cat-btn py-1.5 text-xs rounded-xl border border-slate-200 text-slate-600">🏨 住宿</button>
+            <button type="button" data-cat="門票" class="cat-btn py-1.5 text-xs rounded-xl border border-slate-200 text-slate-600">🎫 門票</button>
+            <button type="button" data-cat="其他" class="cat-btn py-1.5 text-xs rounded-xl border border-slate-200 text-slate-600">📦 其他</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">總金額 *</label>
+          <div class="flex gap-2">
+            <div class="flex rounded-xl border border-slate-200 overflow-hidden shrink-0">
+              <button type="button" id="btnCurrJpy" class="px-3 py-2 text-xs font-bold bg-indigo-600 text-white">¥ 日幣</button>
+              <button type="button" id="btnCurrTwd" class="px-3 py-2 text-xs font-bold bg-white text-slate-600">NT$ 台幣</button>
+            </div>
+            <input id="expAmount" type="number" inputmode="decimal" step="any" min="0" required placeholder="0" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-base font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <p id="expConvertedHint" class="text-[11px] text-slate-400 mt-1">約 NT$0</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">誰先付錢</label>
+            <select id="expPayer" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">付款方式</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="btnPayCard" class="py-2 text-xs font-bold rounded-xl border border-indigo-500 bg-indigo-50 text-indigo-700">💳 信用卡</button>
+              <button type="button" id="btnPayCash" class="py-2 text-xs font-bold rounded-xl border border-slate-200 text-slate-600">💴 現金</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="cardNameSection" class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2">
+          <label class="block text-xs font-semibold text-slate-600">刷哪張信用卡（選填，方便統計回饋上限）</label>
+          <input id="expCardName" type="text" placeholder="輸入卡片名稱或點下方快速選擇" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div id="quickCardChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="bg-indigo-50/60 rounded-2xl p-3.5 border border-indigo-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-indigo-900">💰 怎麼分這筆錢？</label>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-split="equal" class="split-mode-btn py-1.5 text-xs font-bold rounded-xl bg-indigo-600 text-white">平分</button>
+            <button type="button" data-split="custom" class="split-mode-btn py-1.5 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-600">自訂金額</button>
+            <button type="button" data-split="full" class="split-mode-btn py-1.5 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-600">全額算一人</button>
+          </div>
+
+          <div id="splitEqualPanel" class="space-y-2">
+            <p class="text-[11px] text-slate-500">勾選參與平分的人：</p>
+            <div id="equalMemberChecks" class="flex flex-wrap gap-2"></div>
+            <p id="equalPreview" class="text-xs font-semibold text-indigo-700"></p>
+          </div>
+
+          <div id="splitCustomPanel" class="hidden space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-600">輸入每個人各自的金額：</span>
+              <span id="customRemainBadge" class="font-bold text-emerald-700">已完全分配 ✓</span>
+            </div>
+            <div id="customMemberInputs" class="space-y-2"></div>
+          </div>
+
+          <div id="splitFullPanel" class="hidden space-y-2">
+            <p class="text-[11px] text-slate-500">這筆花費 100% 屬於誰？（例：幫對方代刷戰利品）</p>
+            <div id="fullMemberButtons" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">備註（選填）</label>
+          <input id="expNote" type="text" placeholder="例：含免稅、多買的伴手禮算我的" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btnDeleteExpense" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-semibold text-sm border border-rose-200 hover:bg-rose-100">刪除</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white font-bold text-sm shadow-sm">
+            儲存並即時同步
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2：新增 / 編輯刷卡攻略 ==================== -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-3.5 flex items-center justify-between z-10">
+        <h3 id="guideModalTitle" class="font-bold text-base text-slate-800">新增刷卡攻略</h3>
+        <button id="btnCloseGuideModal" class="text-slate-400 hover:text-slate-600 text-xl px-1">✕</button>
+      </div>
+
+      <form id="guideForm" class="p-5 space-y-3.5">
+        <input type="hidden" id="guideId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">消費店家 / 景點 / 票券 *</label>
+          <input id="guidePlace" type="text" required placeholder="例：JR 九州車票、福岡機場免稅店" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">分類</label>
+            <select id="guideCategory" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="九州交通景點">🗻 九州交通/景點</option>
+              <option value="九州百貨機場">✈️ 九州百貨/機場</option>
+              <option value="藥妝購物">💊 藥妝/電器</option>
+              <option value="超商餐飲">🍜 超商/餐廳</option>
+              <option value="交通儲值">🚆 Suica/IC卡</option>
+              <option value="一般消費">💳 一般/PayPay</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">優惠 / 回饋率 *</label>
+            <input id="guideReward" type="text" required placeholder="例：最高 8.5%、免稅10%+5%" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">推薦卡片 *</label>
+            <input id="guideCard" type="text" required placeholder="例：玉山熊本熊卡" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">刷卡方式提醒</label>
+            <input id="guideMethod" type="text" placeholder="例：實體卡 / Apple Pay" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">注意事項 / 回饋上限 / 登錄提醒</label>
+          <textarea id="guideNote" rows="3" placeholder="例：2027/1 起加碼 6% 每期上限 400 元，記得先登錄活動" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btnDeleteGuide" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-semibold text-sm border border-rose-200">刪除</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm">
+            儲存攻略
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3：新增 / 編輯優惠券 ==================== -->
+  <div id="couponModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-3.5 flex items-center justify-between z-10">
+        <h3 id="couponModalTitle" class="font-bold text-base text-slate-800">新增優惠券</h3>
+        <button id="btnCloseCouponModal" class="text-slate-400 hover:text-slate-600 text-xl px-1">✕</button>
+      </div>
+
+      <form id="couponForm" class="p-5 space-y-3.5">
+        <input type="hidden" id="couponId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">店家名稱 *</label>
+          <input id="couponStore" type="text" required placeholder="例：唐吉訶德、大賀藥局" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">分類</label>
+            <select id="couponCategory" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="藥妝日用品">💊 藥妝/日用品</option>
+              <option value="3C家電綜合">📺 3C家電/綜合</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">折扣重點標籤 *</label>
+            <input id="couponBadge" type="text" required placeholder="例：最高折 7% + 免稅 10%" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">滿額折扣門檻 *</label>
+          <input id="couponTiers" type="text" required placeholder="例：滿 ¥10,000 折 5%｜滿 ¥30,000 折 7%" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 items-center">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">有效期限</label>
+            <input id="couponExpiry" type="text" placeholder="例：2027/3/31" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+          <label class="flex items-center gap-2 pt-4 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="couponKyushuHot" type="checkbox" class="w-4 h-4 accent-rose-500 rounded" />
+            <span>🗻 標記為九州常見店家</span>
+          </label>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">優惠券網址（結帳時點開出示條碼）</label>
+          <input id="couponUrl" type="url" placeholder="https://..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">使用說明 / 注意事項</label>
+          <textarea id="couponNote" rows="2" placeholder="例：限免稅櫃檯使用，付款前出示護照" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btnDeleteCoupon" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-semibold text-sm border border-rose-200">刪除</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm shadow-sm">
+            儲存優惠券
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 4：帳本與多裝置同步設定 ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-3.5 flex items-center justify-between z-10">
+        <h3 class="font-bold text-base text-slate-800">⚙️ 帳本與同步設定</h3>
+        <button id="btnCloseSettingsModal" class="text-slate-400 hover:text-slate-600 text-xl px-1">✕</button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <div class="bg-indigo-50 rounded-2xl p-4 border border-indigo-100 space-y-2.5">
+          <p class="text-xs font-bold text-indigo-900">☁️ 多裝置即時同步（帳本密語）</p>
+          <p class="text-[11px] text-indigo-700">輸入相同的帳本密語，或直接把同步連結傳給旅伴，所有人就會看到同一份即時更新的帳本。</p>
+          <div class="flex gap-2">
+            <input id="inputRoomCode" type="text" placeholder="例：KYUSHU2027" class="flex-1 bg-white border border-indigo-200 rounded-xl px-3 py-2 text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="btnSwitchRoom" class="bg-indigo-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl hover:bg-indigo-700">切換 / 建立</button>
+          </div>
+          <button id="btnCopySyncUrl" class="w-full py-2 rounded-xl bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100/60 transition">
+            🔗 一鍵複製同步連結（傳到 LINE 給旅伴）
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">💱 日幣匯率設定（1 JPY = ? TWD）</label>
+          <div class="flex gap-2">
+            <input id="inputRate" type="number" step="0.0001" min="0.01" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold" />
+            <button id="btnSaveRate" class="bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl">更新匯率</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-slate-700">👥 旅伴名單（支援 2～4 人）</label>
+            <button id="btnAddMember" class="text-xs font-semibold text-indigo-600 hover:underline">＋ 新增旅伴</button>
+          </div>
+          <div id="settingsMembersList" class="space-y-2"></div>
+          <button id="btnSaveMembers" class="mt-2 w-full py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">儲存旅伴名稱</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">💳 常用信用卡（記帳時快速點選）</label>
+          <div id="settingsCardsChips" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <div class="flex gap-2">
+            <input id="inputNewCard" type="text" placeholder="輸入新卡片名稱（例：台新Richart卡）" class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-sm" />
+            <button id="btnAddCardChip" class="bg-slate-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl">新增</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2 items-center justify-between">
+          <button id="btnReseedDefaults" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-xl">
+            🔄 補匯入九州攻略與優惠券
+          </button>
+          <button id="btnExportCsv" class="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl">
+            📥 匯出 CSV 報表
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+
+  <!-- ==================== Firebase 與應用程式邏輯 ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      collection,
+      onSnapshot,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // ========= 1. 您的 Firebase 設定 =========
+    const firebaseConfig = {
+      apiKey: "AIzaSyDW08JwDGjWas1CWwKDQWZbAjDSEZ3FUvc",
+      authDomain: "money-b48e3.firebaseapp.com",
+      projectId: "money-b48e3",
+      storageBucket: "money-b48e3.firebasestorage.app",
+      messagingSenderId: "315723157543",
+      appId: "1:315723157543:web:f61b4c4277c2607efd7e02",
+      measurementId: "G-7F6ZZ78G5J"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const COUPON_SOURCE_BASE = "https://rabbitfunaround.com/blog/post/japan-coupon";
+
+    // ========= 2. 預設九州 & 日本刷卡攻略 =========
+    const DEFAULT_GUIDES = [
+      {
+        defaultId: "def_kyushu_jr",
+        place: "JR 九州車票 / 線上訂票 / 博多車站窗口（由布院之森、新幹線）",
+        category: "九州交通景點",
+        card: "玉山熊本熊卡（大額改台新Richart / CUBE）",
+        reward: "最高 8.5%（JR 鐵路指定通路）",
+        method: "JR 官網線上刷卡或車站窗口實體卡",
+        note: "玉山熊本熊卡 2027/1 起指定商店加碼 6% 每期上限 NT$400（約刷 NT$6,667 達頂，需登錄）。若在 Klook/KKday 買 JR 九州 Pass 或 SUNQ Pass，改刷台新 Richart（玩旅刷 3.3%）或國泰 CUBE（趣旅行 3% 無上限）。"
+      },
+      {
+        defaultId: "def_kyushu_amu",
+        place: "JR 博多 City / AMU PLAZA（博多、熊本、大分、長崎、小倉）",
+        category: "九州百貨機場",
+        card: "玉山熊本熊卡",
+        reward: "滿 ¥2,000 享 5% 回饋 + 一般 2.5%",
+        method: "實體卡結帳（選日幣 JPY）",
+        note: "九州指定 AMU PLAZA（含 JR 博多 City、熊本、大分、長崎等）每期累計滿 ¥2,000 享 5% 現金回饋（每期上限 ¥2,000，活動至 2027/8/31）。百貨內櫃位通常不認列 8.5% 獨立店加碼。"
+      },
+      {
+        defaultId: "def_kyushu_fuk_airport",
+        place: "福岡機場免稅店（出境伴手禮 / 化妝品 / 菸酒）",
+        category: "九州百貨機場",
+        card: "玉山 Unicard / 玉山熊本熊卡",
+        reward: "免稅 + 現折 5% + 原卡最高 4.5%",
+        method: "結帳前出示玉山專屬優惠券 + 刷玉山實體卡",
+        note: "不限金額出示專屬優惠券現折 5%（活動至 2027/3/31），搭配玉山 Unicard（UP選 4.5%）合計最高 9.5%，務必於「結帳前」出示畫面。"
+      },
+      {
+        defaultId: "def_kyushu_lalaport",
+        place: "LaLaport 福岡（鋼彈商場）/ 三井購物園區",
+        category: "九州百貨機場",
+        card: "玉山熊本熊卡",
+        reward: "最高 8.5% + 園區折價券 + ¥500 購物券",
+        method: "實體卡 + 服務台兌換卡友優惠券",
+        note: "MITSUI / LaLaport 列入熊本熊卡指定通路（需登錄），另享園區免稅 10% + 最高 10% 優惠券與 ¥500 購物券（活動至 2027/3/31）。"
+      },
+      {
+        defaultId: "def_kyushu_daimaru",
+        place: "大丸百貨 福岡天神店",
+        category: "九州百貨機場",
+        card: "台新 Richart / 玉山卡 / 國泰 CUBE / 中信 uniopen",
+        reward: "免稅 10% + 卡友回饋 3.3%～5%",
+        method: "實體卡（出示護照與銀行 App 領券）",
+        note: "大丸福岡天神店常與台新、玉山、國泰 CUBE、中信合作推出 4.5%～5% 回饋或指定化妝品專櫃現折 5%，出發前記得先在銀行 App 領券並確認最新檔期。"
+      },
+      {
+        defaultId: "def_kyushu_parks",
+        place: "九州人氣景點樂園（豪斯登堡、九州自然動物公園）",
+        category: "九州交通景點",
+        card: "玉山熊本熊卡",
+        reward: "最高 8.5%（指定九州樂園）",
+        method: "官網購票或現場售票處刷卡",
+        note: "豪斯登堡、九州非洲獅樂園皆屬指定加碼通路（需登錄）。高千穗一日遊、熊本城、別府地獄等若透過 Klook/KKday 買票，建議改用 CUBE 趣旅行（3%）或 Richart 玩旅刷（3.3%）。"
+      },
+      {
+        defaultId: "def_kyushu_car",
+        place: "九州自駕租車（TOYOTA / Times / ORIX / Budget）",
+        category: "九州交通景點",
+        card: "玉山熊本熊卡（大額改星展eco / Richart）",
+        reward: "最高 8.5%（指定租車）",
+        method: "官網預訂或現場取車刷實體卡",
+        note: "若租車費用超過 NT$6,667 會碰觸熊本熊 6% 上限，超過部分建議改刷星展 eco 永續卡（實體 5%）或台新 Richart 卡（3.3% 無上限）。"
+      },
+      {
+        defaultId: "def_kyushu_food",
+        place: "九州必吃名店（熊本勝烈亭豬排、一蘭拉麵、壽司郎、鳥貴族）",
+        category: "超商餐飲",
+        card: "玉山熊本熊卡",
+        reward: "最高 8.5%（指定日本餐廳）",
+        method: "獨立門市實體卡或感應付款",
+        note: "熊本名店「勝烈亭」與福岡「一蘭拉麵」、松屋、壽司郎都在指定名單！注意若門市開在百貨或車站美食街內，帳單名稱若顯示百貨商場則不列入加碼。"
+      },
+      {
+        defaultId: "def_jp_suica",
+        place: "Apple Pay Suica / ICOCA 儲值（福岡地鐵、西鐵、熊本市電通用）",
+        category: "交通儲值",
+        card: "玉山熊本熊卡 / 富邦 J 卡",
+        reward: "最高 8.5%～10%（需登錄）",
+        method: "iPhone 錢包直接加值日幣",
+        note: "福岡地鐵、JR 區間車、西鐵巴士、熊本市電和超商都能直接嗶 Suica/ICOCA！富邦 J 卡單筆滿額搶登錄最高 10%，玉山熊本熊卡則列入指定通路最高 8.5%。"
+      },
+      {
+        defaultId: "def_jp_drugstore",
+        place: "唐吉訶德 / 松本清 / 大國藥妝 / BicCamera",
+        category: "藥妝購物",
+        card: "玉山熊本熊卡 / 聯邦吉鶴卡",
+        reward: "免稅 10% + 優惠券 5~7% + 刷卡最高 8.5%",
+        method: "先出示「優惠券」頁條碼，再刷實體卡選日幣",
+        note: "務必疊加「🎟️ 優惠券」頁面的折價券！高金額掃貨刷滿加碼上限後，記得改刷台新 Richart（3.3%）或國泰 CUBE（3%）無上限卡。"
+      },
+      {
+        defaultId: "def_jp_general",
+        place: "超商與一般商店街（7-11、Lawson、支援 PayPay 小店）",
+        category: "一般消費",
+        card: "聯邦吉鶴卡 / 玉山 Wallet (PayPay) / 星展 eco 卡",
+        reward: "2.5%～6%（PayPay 登錄 6%）",
+        method: "Apple Pay QUICPay 或 玉山 Wallet 掃 PayPay",
+        note: "聯邦吉鶴卡日幣一般 2.5% 無上限、綁 Apple Pay 走 QUICPay 感應超快；遇到只收 PayPay 的湯布院/太宰府小店，可用玉山 Wallet 綁熊本熊卡掃碼（2027/1 起登錄享 6%）。"
+      },
+      {
+        defaultId: "def_jp_cash",
+        place: "高千穗峽划船 / 神社御守 / 拉麵券機 / 老店小吃",
+        category: "一般消費",
+        card: "現金日幣（備用）",
+        reward: "免刷卡手續費",
+        method: "現金付款",
+        note: "由布院商店街、太宰府表參道小吃、神社與投幣券機常只收現金，身上建議常備 ¥10,000～¥20,000 現金。"
+      }
+    ];
+
+    // ========= 3. 預設常用日本優惠券（整理自 rabbitfunaround.com 2027 日本優惠券懶人包） =========
+    const DEFAULT_COUPONS = [
+      {
+        defaultId: "def_cp_donki",
+        store: "唐吉訶德（Don Quijote）",
+        category: "藥妝日用品",
+        badge: "最高折 7% + 免稅 10%",
+        tiers: "含稅滿 ¥11,000 折 5%｜含稅滿 ¥33,000 折 7%",
+        expiry: "持續更新（即時條碼）",
+        kyushuHot: true,
+        url: "https://rabbitfunaround.com/blog/post/japan-coupon#%E5%94%90%E5%90%89%E8%A8%B6%E5%BE%B7%EF%BC%88Don_Quijote%EF%BC%89",
+        note: "退稅手續費免費！博多中洲店、天神店、熊本店皆適用。需現場連網點開官方條碼由店員掃描，不可用截圖。"
+      },
+      {
+        defaultId: "def_cp_cosmos",
+        store: "COSMOS 科摩思藥妝",
+        category: "藥妝日用品",
+        badge: "最高折 9% + 免稅 10%",
+        tiers: "未稅滿 ¥10,000 折 5%｜¥30,000 折 7%｜¥50,000 折 9%",
+        expiry: "2027/12/31",
+        kyushuHot: true,
+        url: COUPON_SOURCE_BASE,
+        note: "九州起家超好逛的平價藥妝（天神、博多超多店），最高 9% 折扣非常划算！免稅分店付款前出示優惠券與護照。"
+      },
+      {
+        defaultId: "def_cp_ohga",
+        store: "大賀藥局（OHGA）",
+        category: "藥妝日用品",
+        badge: "每滿萬折 ¥500 + 免稅",
+        tiers: "未稅每滿 ¥10,000 立減 ¥500（約 5% 折扣）",
+        expiry: "2028/12/31",
+        kyushuHot: true,
+        url: COUPON_SOURCE_BASE,
+        note: "福岡博多車站、天神地下街周邊到處都有！處方藥店舖、全家併設店與沖繩門市不適用，不可與其他優惠併用。"
+      },
+      {
+        defaultId: "def_cp_drugeleven",
+        store: "Drug Eleven 藥妝",
+        category: "藥妝日用品",
+        badge: "最高折 7% + 免稅 10%",
+        tiers: "含稅滿 ¥10,000 折 3%｜¥30,000 折 5%｜¥50,000 折 7%",
+        expiry: "2027/2/28",
+        kyushuHot: true,
+        url: COUPON_SOURCE_BASE,
+        note: "九州在地超大型連鎖藥妝，福岡、熊本、別府皆常見，於免稅店舖結帳前出示優惠券與護照。"
+      },
+      {
+        defaultId: "def_cp_matsukiyo",
+        store: "松本清（Matsumoto Kiyoshi）",
+        category: "藥妝日用品",
+        badge: "最高折 7% + 免稅 10%",
+        tiers: "滿 ¥10,000 折 3%｜¥30,000 折 5%｜¥50,000 折 7%",
+        expiry: "2027/3/31",
+        kyushuHot: true,
+        url: COUPON_SOURCE_BASE,
+        note: "博多運河城、天神、熊本下通皆有分店，可搭配玉山熊本熊卡指定藥妝加碼一起賺。"
+      },
+      {
+        defaultId: "def_cp_biccamera",
+        store: "BicCamera 家電 / 藥妝",
+        category: "3C家電綜合",
+        badge: "最高折 7% + 免稅 10%",
+        tiers: "家電/3C/相機/玩具 折 7%｜藥妝/食品 折 5%｜清酒 折 3%",
+        expiry: "2027/4/30",
+        kyushuHot: true,
+        url: COUPON_SOURCE_BASE,
+        note: "博多車站筑紫口 1 號館/2 號館、天神都有大店！折後需滿 ¥5,000，退稅免手續費，限免稅櫃檯出示。"
+      },
+      {
+        defaultId: "def_cp_sundrug",
+        store: "Sundrug 尚都樂客",
+        category: "藥妝日用品",
+        badge: "最高折 7% + 免稅 10%",
+        tiers: "滿 ¥10,000 折 3%｜¥30,000 折 5%｜¥50,000 折 7%",
+        expiry: "持續更新",
+        kyushuHot: true,
+        url: COUPON_SOURCE_BASE,
+        note: "福岡天神、熊本下通皆有分店且常有特價商品，僅限免稅櫃檯結帳前出示使用。"
+      },
+      {
+        defaultId: "def_cp_cocokara",
+        store: "Cocokara Fine 藥妝",
+        category: "藥妝日用品",
+        badge: "最高折 7% + 免稅 10%",
+        tiers: "未稅滿 ¥10,000 折 3%｜¥30,000 折 5%｜¥50,000 折 7%",
+        expiry: "2027/3/31",
+        kyushuHot: true,
+        url: COUPON_SOURCE_BASE,
+        note: "與松本清同集團，博多車站與商店街常見，免稅門市付款前出示護照與優惠券。"
+      },
+      {
+        defaultId: "def_cp_sugi",
+        store: "SUGI 藥局",
+        category: "藥妝日用品",
+        badge: "最高折 8% + 免稅 10%",
+        tiers: "未稅滿 ¥10,000 折 4%｜¥30,000 折 6%｜¥50,000 折 8%",
+        expiry: "2027/2/28",
+        kyushuHot: false,
+        url: COUPON_SOURCE_BASE,
+        note: "滿 1 萬日圓起跳就有 4% 折扣，在免稅分店付款前出示優惠券與護照即享優惠。"
+      },
+      {
+        defaultId: "def_cp_tsuruha",
+        store: "鶴羽藥妝（Tsuruha）",
+        category: "藥妝日用品",
+        badge: "最高折 7% + 免稅 10%",
+        tiers: "含稅滿 ¥10,000 折 3%｜¥30,000 折 5%｜¥50,000 折 7%",
+        expiry: "2027/12/31",
+        kyushuHot: false,
+        url: COUPON_SOURCE_BASE,
+        note: "效期涵蓋整個 2027 年，以上優惠擇一使用，符合資格辦理退稅再省 8～10%。"
+      },
+      {
+        defaultId: "def_cp_kokumin",
+        store: "KoKuMiN 國民藥妝店",
+        category: "藥妝日用品",
+        badge: "最高折 8% + 免稅 10%",
+        tiers: "未稅滿 ¥10,000 折 5%｜¥30,000 折 8%",
+        expiry: "2027/12/31",
+        kyushuHot: false,
+        url: COUPON_SOURCE_BASE,
+        note: "滿 3 萬日圓即可享 8% 高折扣，付款前出示優惠券與護照，部分商品不適用。"
+      },
+      {
+        defaultId: "def_cp_edion",
+        store: "Edion 愛電王家電 / 藥妝",
+        category: "3C家電綜合",
+        badge: "最高折 7% + 免稅 10%",
+        tiers: "家電/相機/手錶/保溫杯 折 7%｜藥妝/食品 折 5%",
+        expiry: "2027/12/31",
+        kyushuHot: true,
+        url: COUPON_SOURCE_BASE,
+        note: "購買金額須滿 ¥5,000（未稅）以上，九州福岡、熊本都有門市，免稅結帳前出示。"
+      },
+      {
+        defaultId: "def_cp_yamada",
+        store: "Yamada Denki 山田家電",
+        category: "3C家電綜合",
+        badge: "折 7% + 免稅 10%",
+        tiers: "家電等指定商品享 7% 折扣（折後需滿 ¥5,000 未稅）",
+        expiry: "2027/3/31",
+        kyushuHot: true,
+        url: COUPON_SOURCE_BASE,
+        note: "福岡天神、博多皆有門市，結帳前出示優惠券，部分特價與專櫃商品不適用。"
+      },
+      {
+        defaultId: "def_cp_victoria",
+        store: "Victoria 運動用品店",
+        category: "3C家電綜合",
+        badge: "折 5% + 免稅 10%",
+        tiers: "結帳前出示享 5% 優惠折扣",
+        expiry: "2027/12/31",
+        kyushuHot: false,
+        url: COUPON_SOURCE_BASE,
+        note: "購買運動鞋、露營或戶外服飾適用，符合免稅條件可再省 8～10%。"
+      },
+      {
+        defaultId: "def_cp_parismiki",
+        store: "Paris Miki 巴黎三城眼鏡",
+        category: "3C家電綜合",
+        badge: "折 5% + 免稅 10%",
+        tiers: "免稅 10% + 折扣 5%（券號：6600-6804）",
+        expiry: "依門市公告",
+        kyushuHot: false,
+        url: COUPON_SOURCE_BASE,
+        note: "限指定門市使用，結帳前告知或出示優惠券號碼 6600-6804，不可與其他優惠併用。"
+      }
+    ];
+
+    const CATEGORY_ICONS = {
+      "餐飲": "🍜",
+      "購物": "🛍️",
+      "交通": "🚆",
+      "住宿": "🏨",
+      "門票": "🎫",
+      "其他": "📦"
+    };
+
+    // ========= 4. 應用程式狀態 =========
+    const state = {
+      roomId: getInitialRoomId(),
+      rate: 0.215,
+      members: ["我", "旅伴"],
+      cards: ["玉山熊本熊卡", "聯邦吉鶴卡", "富邦J卡", "國泰CUBE卡", "台新Richart卡"],
+      expenses: [],
+      guides: [],
+      coupons: [],
+      activeTab: "expenses",
+      expenseFilter: "all",
+      expenseSearch: "",
+      guideCategory: "all",
+      guideSearch: "",
+      couponCategory: "all",
+      couponSearch: "",
+      form: {
+        category: "餐飲",
+        currency: "JPY",
+        paymentMethod: "card",
+        splitMode: "equal",
+        equalSelected: new Set(["我", "旅伴"]),
+        fullOwner: "我"
+      },
+      unsubs: []
+    };
+
+    function getInitialRoomId() {
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = params.get("room");
+      if (urlRoom && urlRoom.trim()) {
+        const clean = sanitizeRoomId(urlRoom);
+        localStorage.setItem("jp_split_last_room", clean);
+        return clean;
+      }
+      return localStorage.getItem("jp_split_last_room") || "JP-TRIP";
+    }
+
+    function sanitizeRoomId(raw) {
+      return raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 24) || "JP-TRIP";
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function safeUrl(raw) {
+      const s = String(raw || "").trim();
+      if (/^https?:\/\//i.test(s)) return s;
+      return COUPON_SOURCE_BASE;
+    }
+
+    function fmtJpy(n) {
+      return "¥" + Math.round(Number(n) || 0).toLocaleString("zh-TW");
+    }
+
+    function fmtTwd(n) {
+      return "NT$" + Math.round(Number(n) || 0).toLocaleString("zh-TW");
+    }
+
+    function toJpy(amount, currency) {
+      const val = Number(amount) || 0;
+      return currency === "TWD" ? val / state.rate : val;
+    }
+
+    function toTwd(amount, currency) {
+      const val = Number(amount) || 0;
+      return currency === "TWD" ? val : val * state.rate;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function setSyncStatus(status, detail = "") {
+      const badge = document.getElementById("syncBadge");
+      if (status === "online") {
+        badge.className = "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>即時同步中`;
+      } else if (status === "connecting") {
+        badge.className = "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>連線中`;
+      } else {
+        badge.className = "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-100 border border-rose-300/40";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-300"></span>${escapeHtml(detail || "連線失敗")}`;
+      }
+    }
+
+    // ========= 5. 寫入預設攻略與優惠券（使用固定 ID 避免重複） =========
+    async function seedDefaults(roomId, { seedGuides = false, seedCoupons = false } = {}) {
+      const roomRef = doc(db, "trips", roomId);
+      const tasks = [];
+      if (seedGuides) {
+        for (const g of DEFAULT_GUIDES) {
+          const { defaultId, ...body } = g;
+          tasks.push(setDoc(doc(db, "trips", roomId, "guides", defaultId), {
+            ...body,
+            createdAt: serverTimestamp()
+          }, { merge: true }));
+        }
+      }
+      if (seedCoupons) {
+        for (const c of DEFAULT_COUPONS) {
+          const { defaultId, ...body } = c;
+          tasks.push(setDoc(doc(db, "trips", roomId, "coupons", defaultId), {
+            ...body,
+            createdAt: serverTimestamp()
+          }, { merge: true }));
+        }
+      }
+      if (tasks.length > 0) {
+        await Promise.all(tasks);
+        const flags = {};
+        if (seedGuides) flags.seededKyushuGuides = true;
+        if (seedCoupons) flags.seededCoupons = true;
+        await setDoc(roomRef, flags, { merge: true });
+      }
+    }
+
+    // ========= 6. Firestore 即時同步連線 =========
+    function connectRoom(roomId) {
+      state.unsubs.forEach(fn => { try { fn(); } catch {} });
+      state.unsubs = [];
+
+      state.roomId = sanitizeRoomId(roomId);
+      localStorage.setItem("jp_split_last_room", state.roomId);
+
+      const newUrl = new URL(window.location.href);
+      newUrl.searchParams.set("room", state.roomId);
+      window.history.replaceState({}, "", newUrl.toString());
+
+      document.getElementById("roomCodeDisplay").textContent = state.roomId;
+      document.getElementById("inputRoomCode").value = state.roomId;
+      setSyncStatus("connecting");
+
+      loadLocalCache();
+      renderAll();
+
+      const roomRef = doc(db, "trips", state.roomId);
+      const expensesCol = collection(db, "trips", state.roomId, "expenses");
+      const guidesCol = collection(db, "trips", state.roomId, "guides");
+      const couponsCol = collection(db, "trips", state.roomId, "coupons");
+
+      const unsubRoom = onSnapshot(roomRef, async (snap) => {
+        setSyncStatus("online");
+        if (!snap.exists()) {
+          try {
+            await setDoc(roomRef, {
+              rate: state.rate,
+              members: state.members,
+              cards: state.cards,
+              seededGuides: true,
+              seededKyushuGuides: true,
+              seededCoupons: true,
+              createdAt: serverTimestamp()
+            }, { merge: true });
+            await seedDefaults(state.roomId, { seedGuides: true, seedCoupons: true });
+          } catch (err) {
+            handleFirestoreError(err);
+          }
+          return;
+        }
+        const data = snap.data();
+        if (typeof data.rate === "number" && data.rate > 0) state.rate = data.rate;
+        if (Array.isArray(data.members) && data.members.length >= 2) state.members = data.members;
+        if (Array.isArray(data.cards)) state.cards = data.cards;
+
+        // 舊帳本自動補匯入九州刷卡攻略與優惠券（不影響原本記帳）
+        if (!data.seededKyushuGuides || !data.seededCoupons) {
+          try {
+            await seedDefaults(state.roomId, {
+              seedGuides: !data.seededKyushuGuides,
+              seedCoupons: !data.seededCoupons
+            });
+          } catch (err) {
+            handleFirestoreError(err);
+          }
+        }
+
+        saveLocalCache();
+        renderAll();
+      }, handleFirestoreError);
+
+      const unsubExpenses = onSnapshot(expensesCol, (snap) => {
+        setSyncStatus("online");
+        state.expenses = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => {
+            const dateCmp = String(b.date || "").localeCompare(String(a.date || ""));
+            if (dateCmp !== 0) return dateCmp;
+            return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+          });
+        saveLocalCache();
+        renderAll();
+      }, handleFirestoreError);
+
+      const unsubGuides = onSnapshot(guidesCol, (snap) => {
+        setSyncStatus("online");
+        const orderMap = { "九州交通景點": 1, "九州百貨機場": 2, "藥妝購物": 3, "超商餐飲": 4, "交通儲值": 5, "百貨電器": 6, "一般消費": 7 };
+        state.guides = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (orderMap[a.category] || 99) - (orderMap[b.category] || 99));
+        saveLocalCache();
+        renderGuides();
+      }, handleFirestoreError);
+
+      const unsubCoupons = onSnapshot(couponsCol, (snap) => {
+        setSyncStatus("online");
+        state.coupons = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => {
+            if (Boolean(b.kyushuHot) !== Boolean(a.kyushuHot)) return b.kyushuHot ? 1 : -1;
+            return String(a.store || "").localeCompare(String(b.store || ""), "zh-Hant");
+          });
+        saveLocalCache();
+        renderCoupons();
+      }, handleFirestoreError);
+
+      state.unsubs = [unsubRoom, unsubExpenses, unsubGuides, unsubCoupons];
+    }
+
+    function handleFirestoreError(err) {
+      console.error("Firestore error:", err);
+      if (err && err.code === "permission-denied") {
+        setSyncStatus("error", "權限不足");
+        showToast("Firestore 權限被拒，請檢查 Firebase Console 的安全規則");
+      } else {
+        setSyncStatus("error", "離線/錯誤");
+        showToast("雲端連線異常，已先顯示本機快取資料");
+      }
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(`jp_split_cache_${state.roomId}`, JSON.stringify({
+          rate: state.rate,
+          members: state.members,
+          cards: state.cards,
+          expenses: state.expenses,
+          guides: state.guides,
+          coupons: state.coupons
+        }));
+      } catch {}
+    }
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(`jp_split_cache_${state.roomId}`);
+        if (!raw) return;
+        const c = JSON.parse(raw);
+        if (c.rate) state.rate = c.rate;
+        if (Array.isArray(c.members) && c.members.length >= 2) state.members = c.members;
+        if (Array.isArray(c.cards)) state.cards = c.cards;
+        if (Array.isArray(c.expenses)) state.expenses = c.expenses;
+        if (Array.isArray(c.guides)) state.guides = c.guides;
+        if (Array.isArray(c.coupons)) state.coupons = c.coupons;
+      } catch {}
+    }
+
+    // ========= 7. 計算邏輯（結算、統計） =========
+    function computeAnalytics() {
+      let totalJpy = 0;
+      let cardJpy = 0;
+      let cashJpy = 0;
+
+      const memberStats = {};
+      state.members.forEach(m => {
+        memberStats[m] = { paidJpy: 0, paidCardJpy: 0, paidCashJpy: 0, shareJpy: 0, netJpy: 0 };
+      });
+
+      const ensureMember = (name) => {
+        if (!memberStats[name]) {
+          memberStats[name] = { paidJpy: 0, paidCardJpy: 0, paidCashJpy: 0, shareJpy: 0, netJpy: 0 };
+        }
+      };
+
+      const perCardJpy = {};
+      const perCategoryJpy = {};
+
+      for (const exp of state.expenses) {
+        const amtJpy = toJpy(exp.amount, exp.currency);
+        totalJpy += amtJpy;
+
+        if (exp.paymentMethod === "cash") {
+          cashJpy += amtJpy;
+        } else {
+          cardJpy += amtJpy;
+          const cName = (exp.cardName || "").trim() || "未指定信用卡";
+          perCardJpy[cName] = (perCardJpy[cName] || 0) + amtJpy;
+        }
+
+        const cat = exp.category || "其他";
+        perCategoryJpy[cat] = (perCategoryJpy[cat] || 0) + amtJpy;
+
+        ensureMember(exp.payer);
+        memberStats[exp.payer].paidJpy += amtJpy;
+        if (exp.paymentMethod === "cash") {
+          memberStats[exp.payer].paidCashJpy += amtJpy;
+        } else {
+          memberStats[exp.payer].paidCardJpy += amtJpy;
+        }
+
+        const splits = exp.splits || {};
+        for (const [m, rawShare] of Object.entries(splits)) {
+          const shareVal = Number(rawShare) || 0;
+          if (shareVal <= 0) continue;
+          ensureMember(m);
+          memberStats[m].shareJpy += toJpy(shareVal, exp.currency);
+        }
+      }
+
+      const debtors = [];
+      const creditors = [];
+      for (const [m, st] of Object.entries(memberStats)) {
+        st.netJpy = st.paidJpy - st.shareJpy;
+        if (st.netJpy < -1) debtors.push({ name: m, amount: -st.netJpy });
+        else if (st.netJpy > 1) creditors.push({ name: m, amount: st.netJpy });
+      }
+
+      debtors.sort((a, b) => b.amount - a.amount);
+      creditors.sort((a, b) => b.amount - a.amount);
+
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amount, creditors[j].amount);
+        if (pay >= 1) {
+          transfers.push({ from: debtors[i].name, to: creditors[j].name, jpy: pay, twd: pay * state.rate });
+        }
+        debtors[i].amount -= pay;
+        creditors[j].amount -= pay;
+        if (debtors[i].amount < 1) i++;
+        if (creditors[j].amount < 1) j++;
+      }
+
+      return { totalJpy, cardJpy, cashJpy, memberStats, perCardJpy, perCategoryJpy, transfers };
+    }
+
+    // ========= 8. 畫面渲染 =========
+    function renderAll() {
+      document.getElementById("rateSubtitle").textContent = `匯率 1 JPY ≈ ${state.rate} TWD｜成員：${state.members.join("、")}`;
+      renderExpensesAndSummary();
+      renderStats();
+      renderGuides();
+      renderCoupons();
+    }
+
+    function renderExpensesAndSummary() {
+      const a = computeAnalytics();
+      document.getElementById("summaryTotalJpy").textContent = fmtJpy(a.totalJpy);
+      document.getElementById("summaryTotalTwd").textContent = `約 ${fmtTwd(a.totalJpy * state.rate)}`;
+      document.getElementById("summaryCardJpy").textContent = `${fmtJpy(a.cardJpy)} (${fmtTwd(a.cardJpy * state.rate)})`;
+      document.getElementById("summaryCashJpy").textContent = `${fmtJpy(a.cashJpy)} (${fmtTwd(a.cashJpy * state.rate)})`;
+
+      const quickBar = document.getElementById("quickSettlementBar");
+      if (a.transfers.length === 0) {
+        quickBar.innerHTML = `<span>✨ 目前帳目已結清，沒有欠款！</span>`;
+      } else {
+        const t = a.transfers[0];
+        const extra = a.transfers.length > 1 ? `（另有 ${a.transfers.length - 1} 筆）` : "";
+        quickBar.innerHTML = `
+          <span class="truncate">💡 <b>${escapeHtml(t.from)}</b> 需給 <b>${escapeHtml(t.to)}</b> ${fmtJpy(t.jpy)}（約 ${fmtTwd(t.twd)}）${extra}</span>
+          <button id="btnGoStatsInline" class="shrink-0 underline ml-2 font-semibold">看明細</button>
+        `;
+        document.getElementById("btnGoStatsInline")?.addEventListener("click", () => switchTab("stats"));
+      }
+
+      const kw = state.expenseSearch.trim().toLowerCase();
+      const filtered = state.expenses.filter(exp => {
+        if (state.expenseFilter === "card" && exp.paymentMethod !== "card") return false;
+        if (state.expenseFilter === "cash" && exp.paymentMethod !== "cash") return false;
+        if (kw) {
+          const hay = `${exp.title} ${exp.note || ""} ${exp.cardName || ""} ${exp.payer} ${exp.category}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      const listEl = document.getElementById("expenseList");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-400">
+            <p class="text-2xl mb-2">🧾</p>
+            <p class="text-sm font-medium text-slate-500">還沒有符合條件的花費紀錄</p>
+            <p class="text-xs mt-1">點右上角「＋ 記一筆」開始記錄這趟日本旅行！</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(exp => {
+        const icon = CATEGORY_ICONS[exp.category] || "📦";
+        const isCash = exp.paymentMethod === "cash";
+        const payBadge = isCash
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">💴 現金</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">💳 ${escapeHtml((exp.cardName || "").trim() || "信用卡")}</span>`;
+
+        const sym = exp.currency === "TWD" ? "NT$" : "¥";
+        const mainAmt = `${sym}${Math.round(Number(exp.amount) || 0).toLocaleString("zh-TW")}`;
+        const subAmt = exp.currency === "TWD"
+          ? `≈ ${fmtJpy(toJpy(exp.amount, "TWD"))}`
+          : `≈ ${fmtTwd(toTwd(exp.amount, "JPY"))}`;
+
+        const splitTags = Object.entries(exp.splits || {})
+          .filter(([, v]) => Number(v) > 0)
+          .map(([m, v]) => `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${escapeHtml(m)} <b>${sym}${Math.round(Number(v)).toLocaleString("zh-TW")}</b></span>`)
+          .join("");
+
+        return `
+          <div data-edit-exp="${escapeHtml(exp.id)}" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-lg shrink-0">${icon}</div>
+                <div class="min-w-0">
+                  <p class="font-bold text-sm text-slate-800 truncate">${escapeHtml(exp.title)}</p>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span class="text-[11px] text-slate-400">${escapeHtml(exp.date || "")}</span>
+                    <span class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(exp.payer)} 付</span>
+                    ${payBadge}
+                  </div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="font-extrabold text-sm text-slate-900">${mainAmt}</p>
+                <p class="text-[11px] text-slate-400">${subAmt}</p>
+              </div>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex flex-wrap gap-1">${splitTags}</div>
+              ${exp.note ? `<span class="text-[11px] text-slate-400 truncate max-w-full">📝 ${escapeHtml(exp.note)}</span>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll("[data-edit-exp]").forEach(card => {
+        card.addEventListener("click", () => {
+          const exp = state.expenses.find(e => e.id === card.dataset.editExp);
+          if (exp) openExpenseModal(exp);
+        });
+      });
+    }
+
+    function renderStats() {
+      const a = computeAnalytics();
+
+      const setEl = document.getElementById("settlementList");
+      if (a.transfers.length === 0) {
+        setEl.innerHTML = `<div class="text-center py-4 text-sm text-slate-400">🎉 目前完全打平，沒有需要互相轉帳的款項！</div>`;
+      } else {
+        setEl.innerHTML = a.transfers.map(t => `
+          <div class="flex items-center justify-between bg-indigo-50/70 border border-indigo-100 rounded-xl px-3.5 py-3">
+            <div class="flex items-center gap-2 text-sm">
+              <span class="font-bold text-rose-600">${escapeHtml(t.from)}</span>
+              <span class="text-slate-400 text-xs">應轉給 ➔</span>
+              <span class="font-bold text-emerald-700">${escapeHtml(t.to)}</span>
+            </div>
+            <div class="text-right">
+              <p class="font-extrabold text-indigo-700 text-sm">${fmtJpy(t.jpy)}</p>
+              <p class="text-[11px] text-slate-500">約 ${fmtTwd(t.twd)}</p>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const memEl = document.getElementById("memberStatsList");
+      memEl.innerHTML = Object.entries(a.memberStats).map(([name, st]) => {
+        const netLabel = st.netJpy > 1
+          ? `<span class="text-emerald-600 font-bold">應收 ${fmtJpy(st.netJpy)}</span>`
+          : st.netJpy < -1
+          ? `<span class="text-rose-600 font-bold">應付 ${fmtJpy(-st.netJpy)}</span>`
+          : `<span class="text-slate-400 font-semibold">已打平</span>`;
+        return `
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-bold text-sm text-slate-800">${escapeHtml(name)}</span>
+              <span class="text-xs">${netLabel}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <span class="text-slate-400 block">自己實際花費</span>
+                <span class="font-bold text-slate-800">${fmtJpy(st.shareJpy)}</span>
+                <span class="text-[11px] text-slate-400 block">約 ${fmtTwd(st.shareJpy * state.rate)}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">已先墊付總計</span>
+                <span class="font-bold text-slate-800">${fmtJpy(st.paidJpy)}</span>
+                <span class="text-[11px] text-slate-400 block">💳 ${fmtJpy(st.paidCardJpy)}｜💴 ${fmtJpy(st.paidCashJpy)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const cardPct = a.totalJpy > 0 ? Math.round((a.cardJpy / a.totalJpy) * 100) : 0;
+      const cashPct = a.totalJpy > 0 ? 100 - cardPct : 0;
+      document.getElementById("paymentRatioBox").innerHTML = `
+        <div class="flex justify-between text-xs font-semibold mb-1.5">
+          <span class="text-indigo-700">💳 信用卡 ${cardPct}%（${fmtJpy(a.cardJpy)}）</span>
+          <span class="text-amber-700">💴 現金 ${cashPct}%（${fmtJpy(a.cashJpy)}）</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-amber-100 overflow-hidden flex">
+          <div class="h-full bg-indigo-600 transition-all" style="width:${cardPct}%"></div>
+          <div class="h-full bg-amber-400 transition-all" style="width:${cashPct}%"></div>
+        </div>
+      `;
+
+      const perCardEntries = Object.entries(a.perCardJpy).sort((x, y) => y[1] - x[1]);
+      const perCardEl = document.getElementById("perCardStatsList");
+      if (perCardEntries.length === 0) {
+        perCardEl.innerHTML = `<p class="text-xs text-slate-400">尚未有信用卡消費紀錄</p>`;
+      } else {
+        perCardEl.innerHTML = perCardEntries.map(([cardName, amt]) => {
+          const pct = a.cardJpy > 0 ? Math.round((amt / a.cardJpy) * 100) : 0;
+          return `
+            <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+              <span class="font-semibold text-slate-700">💳 ${escapeHtml(cardName)}</span>
+              <span class="font-bold text-indigo-700">${fmtJpy(amt)} <span class="text-slate-400 font-normal">(${fmtTwd(amt * state.rate)} · ${pct}%)</span></span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const catEntries = Object.entries(a.perCategoryJpy).sort((x, y) => y[1] - x[1]);
+      const catEl = document.getElementById("categoryStatsList");
+      if (catEntries.length === 0) {
+        catEl.innerHTML = `<p class="text-xs text-slate-400">尚無分類消費資料</p>`;
+      } else {
+        catEl.innerHTML = catEntries.map(([cat, amt]) => {
+          const pct = a.totalJpy > 0 ? Math.round((amt / a.totalJpy) * 100) : 0;
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-700">${CATEGORY_ICONS[cat] || "📦"} ${escapeHtml(cat)}</span>
+                <span class="font-bold text-slate-800">${fmtJpy(amt)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-indigo-500 rounded-full" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    function renderGuides() {
+      const kw = state.guideSearch.trim().toLowerCase();
+      const filtered = state.guides.filter(g => {
+        if (state.guideCategory !== "all" && g.category !== state.guideCategory) return false;
+        if (kw) {
+          const hay = `${g.place} ${g.card} ${g.reward} ${g.method || ""} ${g.note || ""} ${g.category}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      const listEl = document.getElementById("guideList");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-400">
+            <p class="text-2xl mb-2">💳</p>
+            <p class="text-sm">找不到符合的刷卡攻略</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(g => {
+        const isKyushu = (g.category || "").includes("九州");
+        return `
+          <div data-edit-guide="${escapeHtml(g.id)}" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 active:scale-[0.99] transition cursor-pointer space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1 mb-1">
+                  <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${isKyushu ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}">${escapeHtml(g.category || "一般消費")}</span>
+                </div>
+                <h3 class="font-bold text-sm text-slate-800 leading-snug">${escapeHtml(g.place)}</h3>
+              </div>
+              <span class="shrink-0 text-[11px] font-extrabold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-xl max-w-[45%] text-right leading-tight">
+                ${escapeHtml(g.reward)}
+              </span>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-1 text-xs">
+              <span class="font-bold text-indigo-700">💳 ${escapeHtml(g.card)}</span>
+              ${g.method ? `<span class="text-slate-500">📲 ${escapeHtml(g.method)}</span>` : ""}
+            </div>
+
+            ${g.note ? `<p class="text-xs text-slate-500 leading-relaxed">💡 ${escapeHtml(g.note)}</p>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll("[data-edit-guide]").forEach(el => {
+        el.addEventListener("click", () => {
+          const g = state.guides.find(item => item.id === el.dataset.editGuide);
+          if (g) openGuideModal(g);
+        });
+      });
+    }
+
+    function renderCoupons() {
+      const kw = state.couponSearch.trim().toLowerCase();
+      const filtered = state.coupons.filter(c => {
+        if (state.couponCategory === "kyushu" && !c.kyushuHot) return false;
+        if (state.couponCategory !== "all" && state.couponCategory !== "kyushu" && c.category !== state.couponCategory) return false;
+        if (kw) {
+          const hay = `${c.store} ${c.badge} ${c.tiers} ${c.note || ""} ${c.category}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      // 更新「全部」按鈕數字
+      const allChip = document.querySelector('#couponCategoryBar [data-ccat="all"]');
+      if (allChip) allChip.textContent = `全部 (${state.coupons.length})`;
+
+      const listEl = document.getElementById("couponList");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-400">
+            <p class="text-2xl mb-2">🎟️</p>
+            <p class="text-sm">找不到符合條件的優惠券</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">${escapeHtml(c.category || "藥妝日用品")}</span>
+                ${c.kyushuHot ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">🗻 九州常見</span>` : ""}
+              </div>
+              <h3 class="font-bold text-sm text-slate-800">${escapeHtml(c.store)}</h3>
+            </div>
+            <span class="shrink-0 text-[11px] font-extrabold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-xl">
+              ${escapeHtml(c.badge)}
+            </span>
+          </div>
+
+          <div class="bg-rose-50/60 border border-rose-100 rounded-xl px-3 py-2 text-xs text-slate-700 font-semibold">
+            🏷️ ${escapeHtml(c.tiers)}
+          </div>
+
+          ${c.note ? `<p class="text-xs text-slate-500 leading-relaxed">💡 ${escapeHtml(c.note)}</p>` : ""}
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-400">📅 效期：${escapeHtml(c.expiry || "依頁面公告")}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-edit-coupon="${escapeHtml(c.id)}" class="text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg">
+                ✏️ 編輯
+              </button>
+              <a href="${escapeHtml(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-white bg-rose-500 hover:bg-rose-600 active:scale-95 transition px-3 py-1.5 rounded-lg shadow-sm">
+                🎟️ 開啟優惠券 ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("[data-edit-coupon]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const c = state.coupons.find(item => item.id === btn.dataset.editCoupon);
+          if (c) openCouponModal(c);
+        });
+      });
+    }
+
+    // ========= 9. 分頁切換 =========
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ["expenses", "stats", "cards", "coupons"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle("text-indigo-600", active);
+        btn.classList.toggle("font-bold", active);
+        btn.classList.toggle("text-slate-400", !active);
+        btn.classList.toggle("font-medium", !active);
+      });
+      if (tabName === "stats") renderStats();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // ========= 10. 記帳 Modal 互動邏輯 =========
+    function openExpenseModal(existing = null) {
+      const modal = document.getElementById("expenseModal");
+      const today = new Date().toISOString().slice(0, 10);
+
+      document.getElementById("expenseModalTitle").textContent = existing ? "編輯花費紀錄" : "新增一筆花費";
+      document.getElementById("expId").value = existing ? existing.id : "";
+      document.getElementById("expTitle").value = existing ? existing.title : "";
+      document.getElementById("expDate").value = existing ? (existing.date || today) : today;
+      document.getElementById("expAmount").value = existing ? existing.amount : "";
+      document.getElementById("expCardName").value = existing ? (existing.cardName || "") : "";
+      document.getElementById("expNote").value = existing ? (existing.note || "") : "";
+      document.getElementById("btnDeleteExpense").classList.toggle("hidden", !existing);
+
+      const payerSelect = document.getElementById("expPayer");
+      const membersForForm = [...state.members];
+      if (existing && existing.payer && !membersForForm.includes(existing.payer)) {
+        membersForForm.push(existing.payer);
+      }
+      payerSelect.innerHTML = membersForForm.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      payerSelect.value = existing ? existing.payer : state.members[0];
+
+      renderQuickCardChips();
+      setFormCategory(existing ? (existing.category || "餐飲") : "餐飲");
+      setFormCurrency(existing ? (existing.currency || "JPY") : "JPY");
+      setFormPaymentMethod(existing ? (existing.paymentMethod || "card") : "card");
+
+      state.form.equalSelected = new Set(state.members);
+      state.form.fullOwner = state.members[0];
+      let mode = existing ? (existing.splitMode || "custom") : "equal";
+
+      if (existing && existing.splits) {
+        const entries = Object.entries(existing.splits).filter(([, v]) => Number(v) > 0);
+        if (mode === "equal") {
+          state.form.equalSelected = new Set(entries.map(([m]) => m));
+        } else if (mode === "full" && entries.length === 1) {
+          state.form.fullOwner = entries[0][0];
+        }
+      }
+
+      setFormSplitMode(mode, existing ? existing.splits : null);
+      updateConvertedHint();
+      modal.classList.remove("hidden");
+    }
+
+    function closeExpenseModal() {
+      document.getElementById("expenseModal").classList.add("hidden");
+    }
+
+    function renderQuickCardChips() {
+      const container = document.getElementById("quickCardChips");
+      container.innerHTML = state.cards.map(c => `
+        <button type="button" data-pick-card="${escapeHtml(c)}" class="text-[11px] bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-700 px-2.5 py-1 rounded-full transition">
+          ${escapeHtml(c)}
+        </button>
+      `).join("");
+      container.querySelectorAll("[data-pick-card]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("expCardName").value = btn.dataset.pickCard;
+        });
+      });
+    }
+
+    function setFormCategory(cat) {
+      state.form.category = cat;
+      document.querySelectorAll("#expCategoryGroup .cat-btn").forEach(btn => {
+        const active = btn.dataset.cat === cat;
+        btn.className = active
+          ? "cat-btn py-1.5 text-xs rounded-xl border border-indigo-500 bg-indigo-50 text-indigo-700 font-semibold"
+          : "cat-btn py-1.5 text-xs rounded-xl border border-slate-200 text-slate-600";
+      });
+    }
+
+    function setFormCurrency(curr) {
+      state.form.currency = curr;
+      const isJpy = curr === "JPY";
+      document.getElementById("btnCurrJpy").className = isJpy
+        ? "px-3 py-2 text-xs font-bold bg-indigo-600 text-white"
+        : "px-3 py-2 text-xs font-bold bg-white text-slate-600";
+      document.getElementById("btnCurrTwd").className = !isJpy
+        ? "px-3 py-2 text-xs font-bold bg-indigo-600 text-white"
+        : "px-3 py-2 text-xs font-bold bg-white text-slate-600";
+      updateConvertedHint();
+      updateSplitUI();
+    }
+
+    function setFormPaymentMethod(method) {
+      state.form.paymentMethod = method;
+      const isCard = method === "card";
+      document.getElementById("btnPayCard").className = isCard
+        ? "py-2 text-xs font-bold rounded-xl border border-indigo-500 bg-indigo-50 text-indigo-700"
+        : "py-2 text-xs font-bold rounded-xl border border-slate-200 text-slate-600";
+      document.getElementById("btnPayCash").className = !isCard
+        ? "py-2 text-xs font-bold rounded-xl border border-amber-500 bg-amber-50 text-amber-700"
+        : "py-2 text-xs font-bold rounded-xl border border-slate-200 text-slate-600";
+      document.getElementById("cardNameSection").classList.toggle("hidden", !isCard);
+    }
+
+    function setFormSplitMode(mode, presetSplits = null) {
+      state.form.splitMode = mode;
+      document.querySelectorAll(".split-mode-btn").forEach(btn => {
+        const active = btn.dataset.split === mode;
+        btn.className = active
+          ? "split-mode-btn py-1.5 text-xs font-bold rounded-xl bg-indigo-600 text-white"
+          : "split-mode-btn py-1.5 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-600";
+      });
+      document.getElementById("splitEqualPanel").classList.toggle("hidden", mode !== "equal");
+      document.getElementById("splitCustomPanel").classList.toggle("hidden", mode !== "custom");
+      document.getElementById("splitFullPanel").classList.toggle("hidden", mode !== "full");
+      buildSplitPanels(presetSplits);
+    }
+
+    function buildSplitPanels(presetSplits = null) {
+      const sym = state.form.currency === "TWD" ? "NT$" : "¥";
+
+      const eqBox = document.getElementById("equalMemberChecks");
+      eqBox.innerHTML = state.members.map(m => {
+        const checked = state.form.equalSelected.has(m);
+        return `
+          <button type="button" data-eq-member="${escapeHtml(m)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${checked ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-600 border-slate-200"}">
+            ${checked ? "✓ " : ""}${escapeHtml(m)}
+          </button>
+        `;
+      }).join("");
+      eqBox.querySelectorAll("[data-eq-member]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const m = btn.dataset.eqMember;
+          if (state.form.equalSelected.has(m)) {
+            if (state.form.equalSelected.size > 1) state.form.equalSelected.delete(m);
+          } else {
+            state.form.equalSelected.add(m);
+          }
+          buildSplitPanels();
+        });
+      });
+
+      const customBox = document.getElementById("customMemberInputs");
+      const currentValues = {};
+      customBox.querySelectorAll("input[data-custom-member]").forEach(inp => {
+        currentValues[inp.dataset.customMember] = inp.value;
+      });
+      customBox.innerHTML = state.members.map(m => {
+        let val = "";
+        if (presetSplits && presetSplits[m] !== undefined) val = presetSplits[m];
+        else if (currentValues[m] !== undefined) val = currentValues[m];
+        return `
+          <div class="flex items-center gap-2 bg-white rounded-xl px-3 py-1.5 border border-slate-200">
+            <span class="text-xs font-bold text-slate-700 w-16 truncate">${escapeHtml(m)}</span>
+            <span class="text-xs text-slate-400">${sym}</span>
+            <input type="number" inputmode="decimal" step="any" min="0" data-custom-member="${escapeHtml(m)}" value="${escapeHtml(val)}" placeholder="0" class="flex-1 text-sm font-bold text-right focus:outline-none" />
+            <button type="button" data-fill-remain="${escapeHtml(m)}" class="text-[11px] text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded-lg font-semibold shrink-0">補齊餘額</button>
+          </div>
+        `;
+      }).join("");
+
+      customBox.querySelectorAll("input[data-custom-member]").forEach(inp => {
+        inp.addEventListener("input", updateCustomRemain);
+      });
+      customBox.querySelectorAll("[data-fill-remain]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.fillRemain;
+          const tot = Number(document.getElementById("expAmount").value) || 0;
+          let othersSum = 0;
+          customBox.querySelectorAll("input[data-custom-member]").forEach(inp => {
+            if (inp.dataset.customMember !== target) othersSum += Number(inp.value) || 0;
+          });
+          const targetInput = customBox.querySelector(`input[data-custom-member="${CSS.escape(target)}"]`);
+          if (targetInput) {
+            targetInput.value = Math.max(0, Math.round((tot - othersSum) * 100) / 100);
+            updateCustomRemain();
+          }
+        });
+      });
+
+      const fullBox = document.getElementById("fullMemberButtons");
+      fullBox.innerHTML = state.members.map(m => {
+        const active = state.form.fullOwner === m;
+        return `
+          <button type="button" data-full-member="${escapeHtml(m)}" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${active ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-600 border-slate-200"}">
+            全額算「${escapeHtml(m)}」
+          </button>
+        `;
+      }).join("");
+      fullBox.querySelectorAll("[data-full-member]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.form.fullOwner = btn.dataset.fullMember;
+          buildSplitPanels();
+        });
+      });
+
+      updateSplitUI();
+    }
+
+    function updateConvertedHint() {
+      const amt = Number(document.getElementById("expAmount").value) || 0;
+      const hint = document.getElementById("expConvertedHint");
+      if (state.form.currency === "JPY") {
+        hint.textContent = `換算台幣約 ${fmtTwd(amt * state.rate)}`;
+      } else {
+        hint.textContent = `換算日幣約 ${fmtJpy(amt / state.rate)}`;
+      }
+    }
+
+    function updateSplitUI() {
+      const total = Number(document.getElementById("expAmount").value) || 0;
+      const sym = state.form.currency === "TWD" ? "NT$" : "¥";
+      const count = state.form.equalSelected.size || 1;
+      const each = Math.round((total / count) * 10) / 10;
+      document.getElementById("equalPreview").textContent =
+        `每人分攤約 ${sym}${each.toLocaleString("zh-TW")}（共 ${count} 人平分）`;
+      updateCustomRemain();
+    }
+
+    function updateCustomRemain() {
+      const total = Number(document.getElementById("expAmount").value) || 0;
+      const sym = state.form.currency === "TWD" ? "NT$" : "¥";
+      let sum = 0;
+      document.querySelectorAll("#customMemberInputs input[data-custom-member]").forEach(inp => {
+        sum += Number(inp.value) || 0;
+      });
+      const diff = Math.round((total - sum) * 100) / 100;
+      const badge = document.getElementById("customRemainBadge");
+      if (Math.abs(diff) < 0.01) {
+        badge.className = "font-bold text-emerald-700";
+        badge.textContent = "已完全分配 ✓";
+      } else if (diff > 0) {
+        badge.className = "font-bold text-amber-600";
+        badge.textContent = `還差 ${sym}${diff.toLocaleString("zh-TW")}`;
+      } else {
+        badge.className = "font-bold text-rose-600";
+        badge.textContent = `超出 ${sym}${Math.abs(diff).toLocaleString("zh-TW")}`;
+      }
+    }
+
+    document.getElementById("btnAddExpense").addEventListener("click", () => openExpenseModal(null));
+    document.getElementById("btnCloseExpenseModal").addEventListener("click", closeExpenseModal);
+    document.querySelectorAll("#expCategoryGroup .cat-btn").forEach(btn => {
+      btn.addEventListener("click", () => setFormCategory(btn.dataset.cat));
+    });
+    document.getElementById("btnCurrJpy").addEventListener("click", () => setFormCurrency("JPY"));
+    document.getElementById("btnCurrTwd").addEventListener("click", () => setFormCurrency("TWD"));
+    document.getElementById("btnPayCard").addEventListener("click", () => setFormPaymentMethod("card"));
+    document.getElementById("btnPayCash").addEventListener("click", () => setFormPaymentMethod("cash"));
+    document.querySelectorAll(".split-mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => setFormSplitMode(btn.dataset.split));
+    });
+    document.getElementById("expAmount").addEventListener("input", () => {
+      updateConvertedHint();
+      updateSplitUI();
+    });
+
+    document.getElementById("expenseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("expId").value;
+      const title = document.getElementById("expTitle").value.trim();
+      const date = document.getElementById("expDate").value;
+      const amount = Number(document.getElementById("expAmount").value);
+      const payer = document.getElementById("expPayer").value;
+      const paymentMethod = state.form.paymentMethod;
+      const cardName = paymentMethod === "card" ? document.getElementById("expCardName").value.trim() : "";
+      const note = document.getElementById("expNote").value.trim();
+
+      if (!title || !(amount > 0)) {
+        showToast("請輸入項目名稱與大於 0 的金額");
+        return;
+      }
+
+      const splits = {};
+      if (state.form.splitMode === "equal") {
+        const chosen = Array.from(state.form.equalSelected);
+        if (chosen.length === 0) {
+          showToast("請至少勾選 1 位平分成員");
+          return;
+        }
+        const each = amount / chosen.length;
+        chosen.forEach(m => { splits[m] = Math.round(each * 100) / 100; });
+      } else if (state.form.splitMode === "full") {
+        splits[state.form.fullOwner] = amount;
+      } else {
+        let sum = 0;
+        document.querySelectorAll("#customMemberInputs input[data-custom-member]").forEach(inp => {
+          const v = Number(inp.value) || 0;
+          if (v > 0) {
+            splits[inp.dataset.customMember] = v;
+            sum += v;
+          }
+        });
+        if (Math.abs(amount - sum) > 1) {
+          showToast("自訂金額加總需等於總金額（可點「補齊餘額」）");
+          return;
+        }
+      }
+
+      const payload = {
+        title,
+        date,
+        category: state.form.category,
+        currency: state.form.currency,
+        amount,
+        payer,
+        paymentMethod,
+        cardName,
+        splitMode: state.form.splitMode,
+        splits,
+        note,
+        updatedAt: serverTimestamp()
+      };
+
+      try {
+        if (id) {
+          await updateDoc(doc(db, "trips", state.roomId, "expenses", id), payload);
+          showToast("✓ 已更新花費並同步");
+        } else {
+          payload.createdAtMs = Date.now();
+          payload.createdAt = serverTimestamp();
+          await addDoc(collection(db, "trips", state.roomId, "expenses"), payload);
+          showToast("✓ 已新增花費並即時同步");
+        }
+        closeExpenseModal();
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    });
+
+    document.getElementById("btnDeleteExpense").addEventListener("click", async () => {
+      const id = document.getElementById("expId").value;
+      if (!id || !confirm("確定要刪除這筆花費紀錄嗎？")) return;
+      try {
+        await deleteDoc(doc(db, "trips", state.roomId, "expenses", id));
+        showToast("已刪除花費紀錄");
+        closeExpenseModal();
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    });
+
+    // ========= 11. 刷卡攻略 Modal =========
+    function openGuideModal(existing = null) {
+      document.getElementById("guideModalTitle").textContent = existing ? "編輯刷卡攻略" : "新增刷卡攻略";
+      document.getElementById("guideId").value = existing ? existing.id : "";
+      document.getElementById("guidePlace").value = existing ? (existing.place || "") : "";
+      document.getElementById("guideCategory").value = existing ? (existing.category || "九州交通景點") : "九州交通景點";
+      document.getElementById("guideReward").value = existing ? (existing.reward || "") : "";
+      document.getElementById("guideCard").value = existing ? (existing.card || "") : "";
+      document.getElementById("guideMethod").value = existing ? (existing.method || "") : "";
+      document.getElementById("guideNote").value = existing ? (existing.note || "") : "";
+      document.getElementById("btnDeleteGuide").classList.toggle("hidden", !existing);
+      document.getElementById("guideModal").classList.remove("hidden");
+    }
+
+    function closeGuideModal() {
+      document.getElementById("guideModal").classList.add("hidden");
+    }
+
+    document.getElementById("btnAddGuide").addEventListener("click", () => openGuideModal(null));
+    document.getElementById("btnCloseGuideModal").addEventListener("click", closeGuideModal);
+
+    document.getElementById("guideForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("guideId").value;
+      const payload = {
+        place: document.getElementById("guidePlace").value.trim(),
+        category: document.getElementById("guideCategory").value,
+        reward: document.getElementById("guideReward").value.trim(),
+        card: document.getElementById("guideCard").value.trim(),
+        method: document.getElementById("guideMethod").value.trim(),
+        note: document.getElementById("guideNote").value.trim(),
+        updatedAt: serverTimestamp()
+      };
+      try {
+        if (id) {
+          await updateDoc(doc(db, "trips", state.roomId, "guides", id), payload);
+          showToast("✓ 已更新刷卡攻略");
+        } else {
+          payload.createdAt = serverTimestamp();
+          await addDoc(collection(db, "trips", state.roomId, "guides"), payload);
+          showToast("✓ 已新增刷卡攻略並同步");
+        }
+        closeGuideModal();
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    });
+
+    document.getElementById("btnDeleteGuide").addEventListener("click", async () => {
+      const id = document.getElementById("guideId").value;
+      if (!id || !confirm("確定要刪除這筆刷卡攻略嗎？")) return;
+      try {
+        await deleteDoc(doc(db, "trips", state.roomId, "guides", id));
+        showToast("已刪除刷卡攻略");
+        closeGuideModal();
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    });
+
+    // ========= 12. 優惠券 Modal =========
+    function openCouponModal(existing = null) {
+      document.getElementById("couponModalTitle").textContent = existing ? "編輯優惠券" : "新增優惠券";
+      document.getElementById("couponId").value = existing ? existing.id : "";
+      document.getElementById("couponStore").value = existing ? (existing.store || "") : "";
+      document.getElementById("couponCategory").value = existing ? (existing.category || "藥妝日用品") : "藥妝日用品";
+      document.getElementById("couponBadge").value = existing ? (existing.badge || "") : "";
+      document.getElementById("couponTiers").value = existing ? (existing.tiers || "") : "";
+      document.getElementById("couponExpiry").value = existing ? (existing.expiry || "") : "";
+      document.getElementById("couponKyushuHot").checked = existing ? Boolean(existing.kyushuHot) : true;
+      document.getElementById("couponUrl").value = existing ? (existing.url || COUPON_SOURCE_BASE) : COUPON_SOURCE_BASE;
+      document.getElementById("couponNote").value = existing ? (existing.note || "") : "";
+      document.getElementById("btnDeleteCoupon").classList.toggle("hidden", !existing);
+      document.getElementById("couponModal").classList.remove("hidden");
+    }
+
+    function closeCouponModal() {
+      document.getElementById("couponModal").classList.add("hidden");
+    }
+
+    document.getElementById("btnAddCoupon").addEventListener("click", () => openCouponModal(null));
+    document.getElementById("btnCloseCouponModal").addEventListener("click", closeCouponModal);
+
+    document.getElementById("couponForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("couponId").value;
+      const payload = {
+        store: document.getElementById("couponStore").value.trim(),
+        category: document.getElementById("couponCategory").value,
+        badge: document.getElementById("couponBadge").value.trim(),
+        tiers: document.getElementById("couponTiers").value.trim(),
+        expiry: document.getElementById("couponExpiry").value.trim() || "依頁面公告",
+        kyushuHot: document.getElementById("couponKyushuHot").checked,
+        url: safeUrl(document.getElementById("couponUrl").value),
+        note: document.getElementById("couponNote").value.trim(),
+        updatedAt: serverTimestamp()
+      };
+      try {
+        if (id) {
+          await updateDoc(doc(db, "trips", state.roomId, "coupons", id), payload);
+          showToast("✓ 已更新優惠券並同步");
+        } else {
+          payload.createdAt = serverTimestamp();
+          await addDoc(collection(db, "trips", state.roomId, "coupons"), payload);
+          showToast("✓ 已新增優惠券並同步");
+        }
+        closeCouponModal();
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    });
+
+    document.getElementById("btnDeleteCoupon").addEventListener("click", async () => {
+      const id = document.getElementById("couponId").value;
+      if (!id || !confirm("確定要刪除這張優惠券嗎？")) return;
+      try {
+        await deleteDoc(doc(db, "trips", state.roomId, "coupons", id));
+        showToast("已刪除優惠券");
+        closeCouponModal();
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    });
+
+    // ========= 13. 設定 Modal =========
+    function openSettingsModal() {
+      document.getElementById("inputRoomCode").value = state.roomId;
+      document.getElementById("inputRate").value = state.rate;
+      renderSettingsMembers();
+      renderSettingsCards();
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function renderSettingsMembers() {
+      const box = document.getElementById("settingsMembersList");
+      box.innerHTML = state.members.map((m, idx) => `
+        <div class="flex gap-2 items-center">
+          <input type="text" data-member-idx="${idx}" value="${escapeHtml(m)}" class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-medium" />
+          ${state.members.length > 2 ? `<button type="button" data-del-member="${idx}" class="text-xs text-rose-600 bg-rose-50 px-2.5 py-1.5 rounded-lg">移除</button>` : ""}
+        </div>
+      `).join("");
+      box.querySelectorAll("[data-del-member]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.members.splice(Number(btn.dataset.delMember), 1);
+          renderSettingsMembers();
+        });
+      });
+    }
+
+    function renderSettingsCards() {
+      const box = document.getElementById("settingsCardsChips");
+      box.innerHTML = state.cards.map((c, idx) => `
+        <span class="inline-flex items-center gap-1 text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
+          💳 ${escapeHtml(c)}
+          <button type="button" data-del-card="${idx}" class="text-slate-400 hover:text-rose-600 font-bold">×</button>
+        </span>
+      `).join("");
+      box.querySelectorAll("[data-del-card]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          state.cards.splice(Number(btn.dataset.delCard), 1);
+          renderSettingsCards();
+          try {
+            await setDoc(doc(db, "trips", state.roomId), { cards: state.cards }, { merge: true });
+          } catch (err) { handleFirestoreError(err); }
+        });
+      });
+    }
+
+    document.getElementById("btnOpenSettings").addEventListener("click", openSettingsModal);
+    document.getElementById("btnRoomChip").addEventListener("click", openSettingsModal);
+    document.getElementById("btnCloseSettingsModal").addEventListener("click", closeSettingsModal);
+
+    // 點擊黑色遮罩關閉 Modal
+    ["expenseModal", "guideModal", "couponModal", "settingsModal"].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener("click", (e) => {
+        if (e.target === el) el.classList.add("hidden");
+      });
+    });
+
+    document.getElementById("btnSwitchRoom").addEventListener("click", () => {
+      const code = sanitizeRoomId(document.getElementById("inputRoomCode").value);
+      if (!code) return;
+      connectRoom(code);
+      showToast(`已切換到帳本 #${code}`);
+      closeSettingsModal();
+    });
+
+    async function copySyncUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", state.roomId);
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        showToast("🔗 已複製同步連結！直接貼到 LINE 給旅伴");
+      } catch {
+        prompt("請複製以下連結傳給旅伴：", url.toString());
+      }
+    }
+
+    document.getElementById("btnCopySyncUrl").addEventListener("click", copySyncUrl);
+    document.getElementById("btnQuickShare").addEventListener("click", copySyncUrl);
+
+    document.getElementById("btnSaveRate").addEventListener("click", async () => {
+      const r = Number(document.getElementById("inputRate").value);
+      if (!(r > 0)) return showToast("請輸入正確匯率");
+      state.rate = r;
+      try {
+        await setDoc(doc(db, "trips", state.roomId), { rate: r }, { merge: true });
+        showToast(`✓ 匯率已更新為 ${r}`);
+      } catch (err) { handleFirestoreError(err); }
+    });
+
+    document.getElementById("btnAddMember").addEventListener("click", () => {
+      if (state.members.length >= 4) return showToast("最多支援 4 位旅伴");
+      state.members.push(`旅伴${state.members.length}`);
+      renderSettingsMembers();
+    });
+
+    document.getElementById("btnSaveMembers").addEventListener("click", async () => {
+      const inputs = document.querySelectorAll("#settingsMembersList input[data-member-idx]");
+      const updated = Array.from(inputs).map(i => i.value.trim()).filter(Boolean);
+      const unique = [...new Set(updated)];
+      if (unique.length < 2) return showToast("至少需要 2 位不重複的成員名稱");
+      state.members = unique;
+      try {
+        await setDoc(doc(db, "trips", state.roomId), { members: unique }, { merge: true });
+        showToast("✓ 旅伴名單已同步更新");
+      } catch (err) { handleFirestoreError(err); }
+    });
+
+    document.getElementById("btnAddCardChip").addEventListener("click", async () => {
+      const input = document.getElementById("inputNewCard");
+      const name = input.value.trim();
+      if (!name) return;
+      if (!state.cards.includes(name)) state.cards.push(name);
+      input.value = "";
+      renderSettingsCards();
+      try {
+        await setDoc(doc(db, "trips", state.roomId), { cards: state.cards }, { merge: true });
+        showToast(`✓ 已新增常用卡：${name}`);
+      } catch (err) { handleFirestoreError(err); }
+    });
+
+    document.getElementById("btnReseedDefaults").addEventListener("click", async () => {
+      try {
+        await seedDefaults(state.roomId, { seedGuides: true, seedCoupons: true });
+        showToast("✓ 已補匯入所有九州刷卡攻略與優惠券！");
+        closeSettingsModal();
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    });
+
+    // ========= 14. 搜尋、篩選、複製 LINE 明細、匯出 CSV =========
+    document.getElementById("expenseSearch").addEventListener("input", (e) => {
+      state.expenseSearch = e.target.value;
+      renderExpensesAndSummary();
+    });
+
+    document.querySelectorAll("#expenseFilterBar .filter-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.expenseFilter = btn.dataset.filter;
+        document.querySelectorAll("#expenseFilterBar .filter-chip").forEach(b => {
+          const active = b.dataset.filter === state.expenseFilter;
+          b.className = active
+            ? "filter-chip px-3 py-1 rounded-full text-xs font-medium bg-indigo-600 text-white shrink-0"
+            : "filter-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0";
+        });
+        renderExpensesAndSummary();
+      });
+    });
+
+    document.getElementById("guideSearch").addEventListener("input", (e) => {
+      state.guideSearch = e.target.value;
+      renderGuides();
+    });
+
+    document.querySelectorAll("#guideCategoryBar .gcat-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.guideCategory = btn.dataset.gcat;
+        document.querySelectorAll("#guideCategoryBar .gcat-chip").forEach(b => {
+          const active = b.dataset.gcat === state.guideCategory;
+          b.className = active
+            ? "gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-emerald-600 text-white shrink-0"
+            : "gcat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0";
+        });
+        renderGuides();
+      });
+    });
+
+    document.getElementById("couponSearch").addEventListener("input", (e) => {
+      state.couponSearch = e.target.value;
+      renderCoupons();
+    });
+
+    document.querySelectorAll("#couponCategoryBar .ccat-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.couponCategory = btn.dataset.ccat;
+        document.querySelectorAll("#couponCategoryBar .ccat-chip").forEach(b => {
+          const active = b.dataset.ccat === state.couponCategory;
+          b.className = active
+            ? "ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-rose-500 text-white shrink-0"
+            : "ccat-chip px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 shrink-0";
+        });
+        renderCoupons();
+      });
+    });
+
+    document.getElementById("btnCopyLineSummary").addEventListener("click", async () => {
+      const a = computeAnalytics();
+      const lines = [
+        `🇯🇵 日本旅遊分帳結算（帳本 #${state.roomId}）`,
+        `匯率：1 JPY = ${state.rate} TWD`,
+        `總花費：${fmtJpy(a.totalJpy)}（約 ${fmtTwd(a.totalJpy * state.rate)}）`,
+        `💳 信用卡：${fmtJpy(a.cardJpy)}｜💴 現金：${fmtJpy(a.cashJpy)}`,
+        ``,
+        `【🤝 結算轉帳建議】`
+      ];
+      if (a.transfers.length === 0) {
+        lines.push("目前帳目已完全打平！");
+      } else {
+        a.transfers.forEach(t => {
+          lines.push(`• ${t.from} 給 ${t.to}：${fmtJpy(t.jpy)}（約 ${fmtTwd(t.twd)}）`);
+        });
+      }
+      lines.push(``, `【👤 每人實際消費】`);
+      Object.entries(a.memberStats).forEach(([m, st]) => {
+        lines.push(`• ${m}：${fmtJpy(st.shareJpy)}（約 ${fmtTwd(st.shareJpy * state.rate)}）`);
+      });
+
+      const text = lines.join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("📋 已複製結算明細，可直接貼到 LINE！");
+      } catch {
+        prompt("請複製以下明細：", text);
+      }
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      const headers = ["日期", "項目", "分類", "幣別", "總金額", "換算日幣", "付款人", "付款方式", "信用卡名稱", "分帳明細", "備註"];
+      const rows = state.expenses.map(e => {
+        const splitStr = Object.entries(e.splits || {}).map(([m, v]) => `${m}:${v}`).join(" / ");
+        return [
+          e.date || "",
+          e.title || "",
+          e.category || "",
+          e.currency || "JPY",
+          e.amount || 0,
+          Math.round(toJpy(e.amount, e.currency)),
+          e.payer || "",
+          e.paymentMethod === "cash" ? "現金" : "信用卡",
+          e.cardName || "",
+          splitStr,
+          e.note || ""
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      });
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `japan-split-${state.roomId}.csv`;
+      a.click();
+      showToast("📥 已匯出 CSV 報表");
+    });
+
+    // ========= 15. 啟動 =========
+    connectRoom(state.roomId);
+  </script>
+</body>
+</html>
